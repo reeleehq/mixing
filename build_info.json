@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-30T13:42:36Z",
+  "built_at": "2026-11-30T23:15:31Z",
   "package": {
     "name": "mixing",
-    "version": "0.0.135",
+    "version": "0.0.137",
     "display_name": "mixing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "9372d3b345e6025149e76279467638ff89e147dc",
-    "short_commit": "9372d3b",
+    "commit": "4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a",
+    "short_commit": "4e00e3b",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.137"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/mixing",
-    "commit_url": "https://github.com/reeleehq/mixing/commit/9372d3b345e6025149e76279467638ff89e147dc",
+    "commit_url": "https://github.com/reeleehq/mixing/commit/4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/mixing",
-    "sha": "9372d3b345e6025149e76279467638ff89e147dc",
+    "sha": "27433f6b99849ba222cd752fe7d51d1f2dcef5ce",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46429520111",
-    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46429520111",
+    "run_id": "46533266995",
+    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46533266995",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,14 +62,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.135",
-    "relation": "same",
+    "latest": "0.0.136",
+    "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 9372d3b345e6025149e76279467638ff89e147dc\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.137) is ahead of the latest release on PyPI (0.0.136): these docs describe unreleased code."
+    ]
   }
 }
