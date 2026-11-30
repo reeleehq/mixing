@@ -651,3 +651,25 @@ def test_histogram_changes_per_frame_equals_the_vectorised_form():
         ]
     )
     np.testing.assert_allclose(histogram_changes(frames), expected, rtol=1e-6)
+
+
+# --- contact_strip (reeleehq/mixing#225) ------------------------------------------
+
+
+def test_contact_strip_times_and_labels(tmp_path):
+    from mixing.video import contact_strip, contact_strip_times
+
+    assert contact_strip_times(4.0, every_s=1.0, start=1.0, end=3.0) == [1.0, 2.0]
+    with pytest.raises(ValueError, match="every_s"):
+        contact_strip_times(4.0, every_s=0)
+    video = _two_colour_video(tmp_path / "ab.mp4")  # 2 s red, 2 s blue
+    strip = contact_strip(video, every_s=1.0, columns=2)
+    assert strip.times == [0.0, 1.0, 2.0, 3.0]
+    assert strip.columns == 2 and strip.image.size == (480, 272)
+    assert strip.time_at(1, 0) == 2.0
+    plain = contact_strip(video, every_s=1.0, columns=2, label=None).image
+    corner = (2, 134)  # inside the first tile's label box (tile height 135)
+    assert plain.getpixel(corner)[0] > 200
+    assert strip.image.getpixel(corner) == (0, 0, 0)
+    saved = contact_strip(video, every_s=2.0, output=tmp_path)
+    assert saved.suffix == ".png" and saved.exists()
