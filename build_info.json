@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-25T10:22:53Z",
+  "built_at": "2026-11-30T13:42:36Z",
   "package": {
     "name": "mixing",
     "version": "0.0.135",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "86ce9bb805b0bf72f9ada2f76065b1c3d665d492",
-    "short_commit": "86ce9bb",
+    "commit": "9372d3b345e6025149e76279467638ff89e147dc",
+    "short_commit": "9372d3b",
     "branch": "main",
-    "tags": [
-      "0.0.135"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/mixing",
-    "commit_url": "https://github.com/reeleehq/mixing/commit/86ce9bb805b0bf72f9ada2f76065b1c3d665d492",
+    "commit_url": "https://github.com/reeleehq/mixing/commit/9372d3b345e6025149e76279467638ff89e147dc",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/mixing",
-    "sha": "a48d62daa1e304fe994e5cadd970dee791af61b9",
+    "sha": "9372d3b345e6025149e76279467638ff89e147dc",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "45592943912",
-    "run_url": "https://github.com/reeleehq/mixing/actions/runs/45592943912",
+    "run_id": "46429520111",
+    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46429520111",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -66,7 +64,7 @@
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 86ce9bb805b0bf72f9ada2f76065b1c3d665d492\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 9372d3b345e6025149e76279467638ff89e147dc\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
