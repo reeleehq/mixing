@@ -346,7 +346,9 @@ def test_true_peak_of_a_near_nyquist_sine():
     x = np.sin(2 * np.pi * 9 / 20 * n + phase)
     grid = np.arange(len(x) * TP_UP) / TP_UP
     ideal = _db(np.abs(np.sin(2 * np.pi * 9 / 20 * grid + phase)).max())
-    assert _interior_peak_db(x)[0] == pytest.approx(ideal, abs=0.01)
+    # The default is the long filter (mixing#119): it reads this sine 0.026 dB
+    # high where the short one read it within 0.01 dB.
+    assert _interior_peak_db(x)[0] == pytest.approx(ideal, abs=0.03)
     assert true_peak_db(x, TP_FS) > _db(np.abs(x).max()) + 0.05
 
 
