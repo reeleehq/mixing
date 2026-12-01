@@ -9,8 +9,8 @@ memory. :func:`encode_float_chunks` is the way back: chunks piped into one
 ffmpeg that writes a file. Needs numpy and an ffmpeg, not the media stack.
 
 Both take ``ffmpeg=`` (the executable to run; default
-:func:`mixing.util.ffmpeg_exe`, which prefers imageio-ffmpeg's bundled build:
-pass ``ffmpeg="ffmpeg"`` for the one on ``PATH``) and ``timeout=`` (seconds
+:func:`mixing.util.ffmpeg_exe`, which prefers the ffmpeg on ``PATH``,
+then imageio-ffmpeg's bundled build; ``$MIXING_FFMPEG`` overrides) and ``timeout=`` (seconds
 the ffmpeg run may take in all, time spent waiting on the consumer
 included; a watchdog kills it, and what it started, then, and
 :class:`FfmpegTimeout` is raised: a ``TimeoutError`` and a ``RuntimeError``).

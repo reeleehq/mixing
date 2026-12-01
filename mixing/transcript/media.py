@@ -2,8 +2,8 @@
 
 These functions run one ffmpeg each, through :func:`mixing.ffmpeg.run_ffmpeg`;
 they have no Python dependencies beyond the stdlib. Both take ``ffmpeg=`` (the
-executable; default :func:`mixing.util.ffmpeg_exe`, which finds a pip-bundled
-build too: ``"ffmpeg"`` for the one on ``PATH``) and ``timeout=`` (seconds the
+executable; default :func:`mixing.util.ffmpeg_exe`, which prefers the ffmpeg on
+``PATH``, then a pip-bundled build) and ``timeout=`` (seconds the
 run may take; it is killed, with what it started, and
 :class:`~mixing.ffmpeg.FfmpegTimeout` raised). A failed run raises
 :class:`~mixing.ffmpeg.FfmpegError`: a ``RuntimeError`` carrying the tail of
