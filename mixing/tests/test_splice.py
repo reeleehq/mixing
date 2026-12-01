@@ -217,8 +217,12 @@ def test_replace_span_with_an_insert_window_is_the_windowed_insert():
     from mixing.splice import insert_window
 
     base, insert = np.ones(20), np.arange(1.0, 6.0)
-    windowed = replace_span(base, (0.5, 1.0), insert, sr=10, fade_s=0, insert_window=(-0.1, 0.3))
-    by_hand = replace_span(base, (0.5, 1.0), insert_window(insert, (-0.1, 0.3), sr=10), sr=10, fade_s=0)
+    windowed = replace_span(
+        base, (0.5, 1.0), insert, sr=10, fade_s=0, insert_window=(-0.1, 0.3)
+    )
+    by_hand = replace_span(
+        base, (0.5, 1.0), insert_window(insert, (-0.1, 0.3), sr=10), sr=10, fade_s=0
+    )
     np.testing.assert_array_equal(windowed, by_hand)
     assert windowed[5:9].tolist() == [0.0, 1.0, 2.0, 3.0]
 
@@ -244,7 +248,11 @@ def test_replace_span_file_takes_the_insert_window(tmp_path):
     write(base, np.full(sr, 0.25))
     write(line, np.full(sr // 2, 0.5))
     out = replace_span_file(
-        base, (0.25, 0.5), line, output=tmp_path / "out.wav", fade_s=0,
+        base,
+        (0.25, 0.5),
+        line,
+        output=tmp_path / "out.wav",
+        fade_s=0,
         insert_window=(-0.125, 0.25),
     )
     y = read(out)
@@ -258,9 +266,31 @@ def test_elevenlabs_output_format_encode_args():
     from mixing.dubbing import output_format_encode_args
 
     assert output_format_encode_args("opus_48000_64") == [
-        "-c:a", "libopus", "-ar", "48000", "-b:a", "64k", "-f", "ogg",
+        "-c:a",
+        "libopus",
+        "-ar",
+        "48000",
+        "-b:a",
+        "64k",
+        "-f",
+        "ogg",
     ]
     assert output_format_encode_args("wav_44100")[-2:] == ["-f", "wav"]
     for bad in ("flac_44100", "mp3", "mp3_x"):
         with pytest.raises(ValueError, match="output_format"):
             output_format_encode_args(bad)
+
+
+def test_insert_window_windows_tile_exactly():
+    """#218: (a, b) and (b, c) together are (a, c), at a rate that rounds."""
+    import numpy as np
+
+    from mixing.splice import insert_window
+
+    x = np.arange(50000, dtype=float)
+    sr = 48000
+    a, b, c = 0.1234567, 0.3333333, 0.5000001
+    joined = np.concatenate(
+        [insert_window(x, (a, b), sr=sr), insert_window(x, (b, c), sr=sr)]
+    )
+    assert np.array_equal(joined, insert_window(x, (a, c), sr=sr))

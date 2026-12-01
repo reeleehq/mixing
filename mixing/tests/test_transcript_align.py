@@ -131,10 +131,14 @@ def test_scribe_dicts_skip_spacing_and_events_and_anchor_original_indices():
 
 
 def test_punctuation_only_heard_words_are_ignored():
-    aligned = align_words(["a", "b"], [("a", 0.0, 0.1), ("—", 0.1, 0.2), ("b", 0.2, 0.3)])
+    aligned = align_words(
+        ["a", "b"], [("a", 0.0, 0.1), ("—", 0.1, 0.2), ("b", 0.2, 0.3)]
+    )
     assert aligned.anchors == {0: 0, 1: 2}
     # a reference token that normalizes to nothing is spread, never matched
-    dash = align_words(["a", "—", "b"], [("a", 0.0, 0.1), ("—", 0.1, 0.2), ("b", 0.2, 0.3)])
+    dash = align_words(
+        ["a", "—", "b"], [("a", 0.0, 0.1), ("—", 0.1, 0.2), ("b", 0.2, 0.3)]
+    )
     assert dash.anchors == {0: 0, 2: 2} and dash.total == 3
 
 
@@ -142,7 +146,9 @@ def test_custom_normalize_is_the_matching_key():
     heard = [("colour", 0.0, 0.4)]
     plain = align_words(["color"], heard)
     assert plain.matched == 0
-    keyed = align_words(["color"], heard, normalize=lambda w: normalize_word(w).replace("ou", "o"))
+    keyed = align_words(
+        ["color"], heard, normalize=lambda w: normalize_word(w).replace("ou", "o")
+    )
     assert keyed.matched == 1 and keyed.words == [("color", 0.0, 0.4)]
 
 
@@ -214,7 +220,10 @@ def _an_align_words(reference, timed, *, bounds=None):
         elif tag == "replace":
             spread(range(i1, i2), float(timed[j1][1]), float(timed[j2 - 1][2]))
         elif tag == "delete":
-            nxt = next((float(timed[op[3]][1]) for op in opcodes[n + 1 :] if op[3] < op[4]), last)
+            nxt = next(
+                (float(timed[op[3]][1]) for op in opcodes[n + 1 :] if op[3] < op[4]),
+                last,
+            )
             spread(range(i1, i2), prev_end, nxt)
         else:
             prev_end = max(prev_end, float(timed[j2 - 1][2])) if j2 > j1 else prev_end
@@ -241,3 +250,17 @@ def test_agrees_with_ans_aligner_on_plain_words(seed):
     assert (got.words, got.matched, got.total) == _an_align_words(
         reference, heard, bounds=bounds
     )
+
+
+def test_a_reference_token_that_split_would_cut_still_matches_verbatim():
+    """#218: "twenty-five" heard whole or in pieces is anchored, not 2/3."""
+    from mixing.transcript.align import align_words
+
+    reference = ["It's", "twenty-five", "past"]
+    for heard in (
+        [("It's", 0, 0.2), ("twenty-five", 0.2, 0.8), ("past", 0.8, 1.0)],
+        [("It's", 0, 0.2), ("twenty", 0.2, 0.5), ("five", 0.5, 0.8), ("past", 0.8, 1)],
+    ):
+        aligned = align_words(reference, heard)
+        assert (aligned.matched, aligned.total) == (3, 3)
+        assert aligned.words[1] == ("twenty-five", 0.2, 0.8)
