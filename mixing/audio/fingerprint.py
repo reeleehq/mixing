@@ -92,6 +92,7 @@ from mixing.util import gain_to_db
 
 from ._pcm import resample, segment_samples
 from .audio_util import AudioSource
+from .samples import _as_float, mono_at  # noqa: F401  (_as_float: tests)
 
 if TYPE_CHECKING:
     from .audio_ops import Audio
@@ -415,49 +416,8 @@ class SongMatch:
 #: :class:`~mixing.audio.Audio` (incl. a slice of one).
 AudioInput = Union[AudioSource, "Audio"]
 
-
-def _as_float(data: np.ndarray) -> np.ndarray:
-    """Samples as float64 in [-1, 1]: integer PCM is divided by its full scale
-    (unsigned PCM is offset-binary, so it is centred first); floats pass through."""
-    if np.issubdtype(data.dtype, np.integer):
-        bits = np.iinfo(data.dtype).bits
-        full_scale = float(1 << (bits - 1))
-        centred = data.astype(np.float64)
-        if np.issubdtype(data.dtype, np.unsignedinteger):
-            centred -= full_scale
-        return centred / full_scale
-    return np.asarray(data, dtype=np.float64)
-
-
-def _mono_at(audio: AudioInput, *, sr: Optional[int], target: int) -> np.ndarray:
-    """``audio`` as mono float samples in [-1, 1] at ``target`` Hz (anti-aliased)."""
-    if isinstance(audio, np.ndarray):
-        if sr is None:
-            raise ValueError("an array needs its sample rate: pass sr=")
-        data = _as_float(audio)
-        if data.ndim > 2:
-            raise ValueError(
-                f"expected (n,) or (n, channels) samples, got {data.shape}"
-            )
-        mono = data.mean(axis=1) if data.ndim == 2 else data
-        return resample(mono, int(sr), target)
-    if sr is not None:
-        raise ValueError("sr= is only for arrays; files and Audio carry their own rate")
-    if hasattr(audio, "_get_segment"):  # mixing.audio.Audio (incl. a slice of one)
-        segment = audio._get_segment()
-    elif isinstance(audio, (str, Path)):
-        from ..util import require_package
-
-        segment = require_package("pydub").AudioSegment.from_file(str(audio))
-    elif hasattr(audio, "get_array_of_samples"):  # a pydub AudioSegment
-        segment = audio
-    else:
-        raise TypeError(
-            f"unsupported audio {type(audio).__name__}: pass a path, an Audio, "
-            "an AudioSegment, or an array with sr="
-        )
-    mono = segment_samples(segment).mean(axis=1)
-    return resample(mono, segment.frame_rate, target)
+#: The one "load as mono float at rate X" helper (:func:`mixing.audio.samples.mono_at`).
+_mono_at = mono_at
 
 
 # --- landmarks ---------------------------------------------------------------

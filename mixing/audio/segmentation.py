@@ -88,7 +88,7 @@ import numpy as np
 
 from ..util import require_package
 from .audio_util import AudioSource, _normalize_audio_source
-from .samples import resample, segment_samples
+from .samples import mono_at, resample, segment_samples
 from .tagging import AST_SAMPLE_RATE, AudioClassifier, ast_audioset_classifier
 
 if TYPE_CHECKING:
@@ -211,8 +211,7 @@ def _to_mono_floats(
     audio: "AudioSegment", *, sample_rate: int
 ) -> tuple[np.ndarray, int]:
     """Downmix to mono, resample, return float64 in [-1, 1] and the sample rate."""
-    seg = audio.set_channels(1).set_frame_rate(sample_rate)
-    return segment_samples(seg)[:, 0], sample_rate
+    return mono_at(audio, target=sample_rate), sample_rate
 
 
 def _frame_rms(
