@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-01 01:41 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23"><code>d3e23a6</code></a> on branch <code>main</code>, for **mixing 0.0.138** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 01:59 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/e23d041cde8b23e7dc751859ef865097e322e9f1"><code>e23d041</code></a> on branch <code>main</code>, for **mixing 0.0.139** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/mixing/commit/d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23"><code>d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23</code></a> |
+| Commit | <a href="https://github.com/reeleehq/mixing/commit/e23d041cde8b23e7dc751859ef865097e322e9f1"><code>e23d041cde8b23e7dc751859ef865097e322e9f1</code></a> |
 | Branch | <code>main</code> |
-| Tags at this commit | <code>0.0.138</code> |
+| Tags at this commit | <code>0.0.139</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/reeleehq/mixing</code> |
 
@@ -26,9 +26,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>reeleehq/mixing</code> |
-| Run | <a href="https://github.com/reeleehq/mixing/actions/runs/46553902320">46553902320</a> |
+| Run | <a href="https://github.com/reeleehq/mixing/actions/runs/46556383269">46556383269</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>08b83636671ffd7e48da126182e6711a8c111749</code> (in the history of the built commit) |
+| Event commit | <code>7b99b2689c6b41dca1c0b06b8e915f297ff75362</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -53,13 +53,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mixing/0.0.138/">0.0.138</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/mixing/0.0.139/">0.0.139</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23
+git checkout e23d041cde8b23e7dc751859ef865097e322e9f1
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
