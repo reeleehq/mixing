@@ -701,3 +701,27 @@ def test_import_mixing_probe_loads_no_media_library():
         [sys.executable, "-c", code], capture_output=True, text=True, check=True
     )
     assert json.loads(proc.stdout.strip().splitlines()[-1]) == []
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='names files without .exe')
+def test_a_path_ffprobe_is_not_paired_with_the_bundled_ffmpeg(monkeypatch, tmp_path):
+    """#136: the pip-bundled ffmpeg ships no ffprobe; a ffprobe on PATH is another
+    install, so there is none for it (the probe uses the banner). Another named
+    ffmpeg is the caller's choice and gets PATH's ffprobe."""
+    import types
+
+    from mixing.probe import find_ffprobe
+
+    system, bundled = tmp_path / "sys", tmp_path / "bundled"
+    system.mkdir()
+    bundled.mkdir()
+    for d, names in ((system, ("ffmpeg", "ffprobe")), (bundled, ("ffmpeg",))):
+        for name in names:
+            (d / name).write_text("")
+            (d / name).chmod(0o755)
+    fake = types.SimpleNamespace(get_ffmpeg_exe=lambda: str(bundled / "ffmpeg"))
+    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", fake)
+    monkeypatch.setenv("PATH", str(system))
+    assert find_ffprobe(ffmpeg=str(bundled / "ffmpeg")) is None
+    assert find_ffprobe(ffmpeg="ffmpeg") == str(system / "ffprobe")
+    assert find_ffprobe(ffmpeg=str(system / "ffmpeg")) == str(system / "ffprobe")

@@ -453,7 +453,10 @@ def _has_dir(command: str) -> bool:
 
 def find_ffprobe(*, ffmpeg: Optional[str] = None) -> Optional[str]:
     """The ffprobe beside ``ffmpeg`` (default :func:`mixing.util.ffmpeg_exe`; a bare
-    name is looked up on ``PATH``), else on ``PATH``, else ``None``."""
+    name is looked up on ``PATH``), else the one on ``PATH``, **except for the pip-bundled
+    build**: a PATH ffprobe is not trusted with it (builds disagree on codec
+    priming and stream starts, #136) unless that is the PATH ffmpeg too, and the
+    probe then falls back to the ffmpeg banner."""
     named = ffmpeg_exe() if ffmpeg is None else ffmpeg
     if not _has_dir(named):  # a bare name: the one on PATH
         named = shutil.which(named) or named
@@ -465,7 +468,29 @@ def find_ffprobe(*, ffmpeg: Optional[str] = None) -> Optional[str]:
     sibling = ffmpeg_path.with_name(FFPROBE_NAME + suffix)
     if _has_dir(named) and sibling.is_file():
         return os.path.abspath(sibling)  # ``./ffprobe``'s Path reads as a bare name
-    return shutil.which(FFPROBE_NAME)
+    if not _is_bundled(named):
+        return shutil.which(FFPROBE_NAME)  # an install the caller chose: trusted
+    on_path = shutil.which("ffmpeg")
+    if on_path and _same_file(on_path, named):
+        return shutil.which(FFPROBE_NAME)
+    return None
+
+
+def _is_bundled(named: str) -> bool:
+    """Is ``named`` imageio-ffmpeg's pip-bundled build (which ships no ffprobe)?"""
+    try:
+        import imageio_ffmpeg
+
+        return _same_file(imageio_ffmpeg.get_ffmpeg_exe(), named)
+    except Exception:
+        return False
+
+
+def _same_file(a: str, b: str) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
 
 
 def _probe_with_ffprobe(
