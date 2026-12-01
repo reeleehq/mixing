@@ -703,20 +703,25 @@ def test_import_mixing_probe_loads_no_media_library():
     assert json.loads(proc.stdout.strip().splitlines()[-1]) == []
 
 
-def test_a_path_ffprobe_is_not_paired_with_another_install_s_ffmpeg(
-    monkeypatch, tmp_path
-):
-    """#136: ffprobe on PATH pairs with the ffmpeg on PATH only; with any other
-    ffmpeg and no sibling ffprobe there is none (the probe uses the banner)."""
+def test_a_path_ffprobe_is_not_paired_with_the_bundled_ffmpeg(monkeypatch, tmp_path):
+    """#136: the pip-bundled ffmpeg ships no ffprobe; a ffprobe on PATH is another
+    install, so there is none for it (the probe uses the banner). Another named
+    ffmpeg is the caller's choice and gets PATH's ffprobe."""
+    import sys
+    import types
+
     from mixing.probe import find_ffprobe
 
-    system, other = tmp_path / "sys", tmp_path / "other"
+    system, bundled = tmp_path / "sys", tmp_path / "bundled"
     system.mkdir()
-    other.mkdir()
-    for d, names in ((system, ("ffmpeg", "ffprobe")), (other, ("ffmpeg",))):
+    bundled.mkdir()
+    for d, names in ((system, ("ffmpeg", "ffprobe")), (bundled, ("ffmpeg",))):
         for name in names:
             (d / name).write_text("")
             (d / name).chmod(0o755)
+    fake = types.SimpleNamespace(get_ffmpeg_exe=lambda: str(bundled / "ffmpeg"))
+    monkeypatch.setitem(sys.modules, "imageio_ffmpeg", fake)
     monkeypatch.setenv("PATH", str(system))
-    assert find_ffprobe(ffmpeg=str(other / "ffmpeg")) is None
+    assert find_ffprobe(ffmpeg=str(bundled / "ffmpeg")) is None
     assert find_ffprobe(ffmpeg="ffmpeg") == str(system / "ffprobe")
+    assert find_ffprobe(ffmpeg=str(system / "ffmpeg")) == str(system / "ffprobe")
