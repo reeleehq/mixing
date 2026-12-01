@@ -1,4 +1,4 @@
-> built 2026-12-01 02:19 UTC from 333af52 (main) · mixing 0.0.141. Details: build_info.json
+> built 2026-12-01 02:32 UTC from d47d5e0 (main) · mixing 0.0.142. Details: build_info.json
 
 # index.html.md
 
@@ -4049,7 +4049,7 @@ Convert time value to seconds based on unit.
 
 # About this build
 
-This documentation was built on **2026-12-01 02:19 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/333af5241828e5841e5b602bd647813026a4d16b"><code>333af52</code></a> on branch <code>main</code>, for **mixing 0.0.141** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 02:32 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa"><code>d47d5e0</code></a> on branch <code>main</code>, for **mixing 0.0.142** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4058,7 +4058,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/mixing/commit/333af5241828e5841e5b602bd647813026a4d16b"><code>333af5241828e5841e5b602bd647813026a4d16b</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa"><code>d47d5e0493b9a057eb186c84a6a4854968662aaa</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
 | Tags at this commit | none                                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
@@ -4069,9 +4069,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/mixing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46558696065">46558696065</a>      |
+| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46560401072">46560401072</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>4eaebb8881f826dbd28b74d22c48fd90a35a2e12</code> (in the history of the built commit) |
+| Event commit | <code>593c0f4f0daca74812107703c7ca5053eaef133f</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4096,13 +4096,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mixing/0.0.141/">0.0.141</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/mixing/0.0.142/">0.0.142</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout 333af5241828e5841e5b602bd647813026a4d16b
+git checkout d47d5e0493b9a057eb186c84a6a4854968662aaa
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

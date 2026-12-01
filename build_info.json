@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T02:19:11Z",
+  "built_at": "2026-12-01T02:32:03Z",
   "package": {
     "name": "mixing",
-    "version": "0.0.141",
+    "version": "0.0.142",
     "display_name": "mixing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "333af5241828e5841e5b602bd647813026a4d16b",
-    "short_commit": "333af52",
+    "commit": "d47d5e0493b9a057eb186c84a6a4854968662aaa",
+    "short_commit": "d47d5e0",
     "branch": "main",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/mixing",
-    "commit_url": "https://github.com/reeleehq/mixing/commit/333af5241828e5841e5b602bd647813026a4d16b",
+    "commit_url": "https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/mixing",
-    "sha": "4eaebb8881f826dbd28b74d22c48fd90a35a2e12",
+    "sha": "593c0f4f0daca74812107703c7ca5053eaef133f",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46558696065",
-    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46558696065",
+    "run_id": "46560401072",
+    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46560401072",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +60,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.141",
+    "latest": "0.0.142",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 333af5241828e5841e5b602bd647813026a4d16b\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout d47d5e0493b9a057eb186c84a6a4854968662aaa\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
