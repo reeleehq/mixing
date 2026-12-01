@@ -4,6 +4,7 @@ from typing import Literal, Optional
 import importlib
 import importlib.util
 import logging
+import os
 import shutil
 
 logger = logging.getLogger(__name__)
@@ -74,36 +75,45 @@ def has_ffmpeg() -> bool:
     return shutil.which("ffmpeg") is not None
 
 
-def ffmpeg_exe() -> str:
-    """Resolve an ffmpeg executable, preferring the pip-bundled binary.
+#: Environment variable naming the ffmpeg :func:`ffmpeg_exe` returns, before any lookup.
+FFMPEG_ENV_VAR = "MIXING_FFMPEG"
 
-    Resolution order is ``imageio-ffmpeg`` (which itself honors the
-    ``IMAGEIO_FFMPEG_EXE`` env var, then its bundled static binary, then the
-    system ``PATH``) and finally a bare ``PATH`` lookup. This is what lets
-    subprocess-ffmpeg features work on a machine where only ``pip install``
-    ran — ``imageio-ffmpeg`` is a moviepy dependency, so it is present
-    wherever mixing's video stack is.
+
+def ffmpeg_exe() -> str:
+    """Resolve an ffmpeg executable: ``$MIXING_FFMPEG``, else the one on ``PATH``,
+    else the pip-bundled build.
+
+    ``PATH`` comes before the bundled binary so that ffmpeg and ffprobe, which
+    :mod:`mixing.probe` pairs, come from one install wherever a system ffmpeg
+    exists (the bundled build ships no ffprobe, and builds disagree on codec
+    priming and on some containers, #136, #145). The fallback is
+    ``imageio-ffmpeg`` (which itself honors ``IMAGEIO_FFMPEG_EXE``), a moviepy
+    dependency and so present wherever mixing's video stack is: this is what lets
+    subprocess-ffmpeg features work on a machine where only ``pip install`` ran.
 
     Raises:
         RuntimeError: when no ffmpeg executable can be found, naming both
-            remedies (installing ``imageio-ffmpeg`` or a system ffmpeg).
+            remedies (installing a system ffmpeg or ``imageio-ffmpeg``).
 
     >>> isinstance(ffmpeg_exe(), str)  # doctest: +SKIP
     True
     """
+    named = os.environ.get(FFMPEG_ENV_VAR)
+    if named:
+        return named
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
     try:
         import imageio_ffmpeg
 
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        exe = shutil.which("ffmpeg")
-        if exe:
-            return exe
         raise RuntimeError(
-            "No ffmpeg executable found. Install the pip-bundled binary "
-            "(`pip install imageio-ffmpeg`) or a system ffmpeg "
-            "(https://ffmpeg.org/) and ensure it is on PATH."
-        )
+            "No ffmpeg executable found. Install a system ffmpeg "
+            "(https://ffmpeg.org/) and ensure it is on PATH, or the pip-bundled "
+            "binary (`pip install imageio-ffmpeg`)."
+        ) from None
 
 
 #: The distribution whose extras the install hints name.

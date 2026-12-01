@@ -8,8 +8,8 @@ produces the small, stable loops this module exists for. moviepy's
 ``write_gif`` (imageio/pillow single-pass) is deliberately not used.
 
 The ffmpeg binary is resolved via :func:`mixing.util.ffmpeg_exe`, which
-prefers the pip-bundled ``imageio-ffmpeg`` binary — so this works on machines
-with no system ffmpeg installed.
+prefers the ffmpeg on ``PATH`` and falls back to the pip-bundled
+``imageio-ffmpeg`` binary, so this works on machines with no system ffmpeg.
 """
 
 from __future__ import annotations

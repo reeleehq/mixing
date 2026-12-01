@@ -373,8 +373,8 @@ def ebur128_lufs(data: np.ndarray, fs: int, *, ffmpeg: Optional[str] = None) -> 
 
     Needs at least one 400 ms block (shorter reads as silence), and ffmpeg
     assumes a channel layout beyond stereo. ``ffmpeg`` is the executable
-    (default :func:`mixing.util.ffmpeg_exe`, which prefers the pip-bundled
-    build; ``"ffmpeg"`` for the one on ``PATH``). As a meter:
+    (default :func:`mixing.util.ffmpeg_exe`, which prefers the ffmpeg on
+    ``PATH``, then the pip-bundled build). As a meter:
     ``meter=functools.partial(ebur128_lufs, ffmpeg="ffmpeg")``.
     """
     data = _as_2d(data)
