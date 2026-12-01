@@ -123,6 +123,8 @@ from .leveling import (
     true_peak_db,
     level_turns,
     noise_floor_db,
+    FloatFilter,
+    float_filter,
 )
 from .turns import process_turns
 from .fingerprint import (
