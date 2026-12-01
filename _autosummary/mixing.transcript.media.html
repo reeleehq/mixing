@@ -131,8 +131,8 @@
 <p>ffmpeg-backed audio extraction and timeline-cut application.</p>
 <p>These functions run one ffmpeg each, through <a class="reference internal" href="mixing.ffmpeg.html#mixing.ffmpeg.run_ffmpeg" title="mixing.ffmpeg.run_ffmpeg"><code class="xref py py-func docutils literal notranslate"><span class="pre">mixing.ffmpeg.run_ffmpeg()</span></code></a>;
 they have no Python dependencies beyond the stdlib. Both take <code class="docutils literal notranslate"><span class="pre">ffmpeg=</span></code> (the
-executable; default <a class="reference internal" href="mixing.util.html#mixing.util.ffmpeg_exe" title="mixing.util.ffmpeg_exe"><code class="xref py py-func docutils literal notranslate"><span class="pre">mixing.util.ffmpeg_exe()</span></code></a>, which finds a pip-bundled
-build too: <code class="docutils literal notranslate"><span class="pre">"ffmpeg"</span></code> for the one on <code class="docutils literal notranslate"><span class="pre">PATH</span></code>) and <code class="docutils literal notranslate"><span class="pre">timeout=</span></code> (seconds the
+executable; default <a class="reference internal" href="mixing.util.html#mixing.util.ffmpeg_exe" title="mixing.util.ffmpeg_exe"><code class="xref py py-func docutils literal notranslate"><span class="pre">mixing.util.ffmpeg_exe()</span></code></a>, which prefers the ffmpeg on
+<code class="docutils literal notranslate"><span class="pre">PATH</span></code>, then a pip-bundled build) and <code class="docutils literal notranslate"><span class="pre">timeout=</span></code> (seconds the
 run may take; it is killed, with what it started, and
 <a class="reference internal" href="mixing.ffmpeg.html#mixing.ffmpeg.FfmpegTimeout" title="mixing.ffmpeg.FfmpegTimeout"><code class="xref py py-class docutils literal notranslate"><span class="pre">FfmpegTimeout</span></code></a> raised). A failed run raises
 <a class="reference internal" href="mixing.ffmpeg.html#mixing.ffmpeg.FfmpegError" title="mixing.ffmpeg.FfmpegError"><code class="xref py py-class docutils literal notranslate"><span class="pre">FfmpegError</span></code></a>: a <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code> carrying the tail of
@@ -206,7 +206,7 @@ knobs forwarded to ffmpeg.</p></li>
 </div>
 </footer>
 </div>
-<script src="../_static/documentation_options.js?v=7be3f44b"></script>
+<script src="../_static/documentation_options.js?v=df9b7052"></script>
 <script src="../_static/doctools.js?v=fd6eb6e6"></script>
 <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
 <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

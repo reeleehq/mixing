@@ -1,4 +1,4 @@
-> built 2026-12-01 02:32 UTC from d47d5e0 (main) · mixing 0.0.142. Details: build_info.json
+> built 2026-12-01 03:39 UTC from 5ba911e (main) · mixing 0.0.143. Details: build_info.json
 
 # index.html.md
 
@@ -2290,12 +2290,12 @@ uses that binary, `None` forces the banner. A file that does not exist raises
 
 ### Functions
 
-| [`probe`](_autosummary/mixing.probe.html.md#mixing.probe.probe)(media, \*[, ffprobe, count_packets, ...])   | Probe `media` with ffprobe when there is one, else with ffmpeg's banner.                                                                                                                                 |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`probe_duration`](_autosummary/mixing.probe.html.md#mixing.probe.probe_duration)(media, \*[, timeout, ffmpeg])      | The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.                                                                                                                               |
-| [`parse_banner`](_autosummary/mixing.probe.html.md#mixing.probe.parse_banner)(text)                                | A [`MediaProbe`](_autosummary/mixing.probe.html.md#mixing.probe.MediaProbe) from the text `ffmpeg -i FILE` prints (approximate).                                                                                       |
-| [`find_ffprobe`](_autosummary/mixing.probe.html.md#mixing.probe.find_ffprobe)(\*[, ffmpeg])                        | The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe); a bare name is looked up on `PATH`), else on `PATH`, else `None`. |
-| [`snap_rate`](_autosummary/mixing.probe.html.md#mixing.probe.snap_rate)(fps)                                    | A float frame rate as the exact rate it stands for.                                                                                                                                                      |
+| [`probe`](_autosummary/mixing.probe.html.md#mixing.probe.probe)(media, \*[, ffprobe, count_packets, ...])   | Probe `media` with ffprobe when there is one, else with ffmpeg's banner.                                                                                                                                                                                                                                                                                                                                                               |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`probe_duration`](_autosummary/mixing.probe.html.md#mixing.probe.probe_duration)(media, \*[, timeout, ffmpeg])      | The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.                                                                                                                                                                                                                                                                                                                                                             |
+| [`parse_banner`](_autosummary/mixing.probe.html.md#mixing.probe.parse_banner)(text)                                | A [`MediaProbe`](_autosummary/mixing.probe.html.md#mixing.probe.MediaProbe) from the text `ffmpeg -i FILE` prints (approximate).                                                                                                                                                                                                                                                                                                                     |
+| [`find_ffprobe`](_autosummary/mixing.probe.html.md#mixing.probe.find_ffprobe)(\*[, ffmpeg])                        | The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe); a bare name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled build\*\*: a PATH ffprobe is not trusted with it (builds disagree on codec priming and stream starts, #136) unless that is the PATH ffmpeg too, and the probe then falls back to the ffmpeg banner. |
+| [`snap_rate`](_autosummary/mixing.probe.html.md#mixing.probe.snap_rate)(fps)                                    | A float frame rate as the exact rate it stands for.                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ### Classes
 
@@ -2530,7 +2530,10 @@ m4a’s cover art), not a picture track.
 ### mixing.probe.find_ffprobe(, ffmpeg=None)
 
 The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe); a bare
-name is looked up on `PATH`), else on `PATH`, else `None`.
+name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled
+build\*\*: a PATH ffprobe is not trusted with it (builds disagree on codec
+priming and stream starts, #136) unless that is the PATH ffmpeg too, and the
+probe then falls back to the ffmpeg banner.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
@@ -3580,8 +3583,8 @@ ffmpeg-backed audio extraction and timeline-cut application.
 
 These functions run one ffmpeg each, through [`mixing.ffmpeg.run_ffmpeg()`](_autosummary/mixing.ffmpeg.html.md#mixing.ffmpeg.run_ffmpeg);
 they have no Python dependencies beyond the stdlib. Both take `ffmpeg=` (the
-executable; default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe), which finds a pip-bundled
-build too: `"ffmpeg"` for the one on `PATH`) and `timeout=` (seconds the
+executable; default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe), which prefers the ffmpeg on
+`PATH`, then a pip-bundled build) and `timeout=` (seconds the
 run may take; it is killed, with what it started, and
 [`FfmpegTimeout`](_autosummary/mixing.ffmpeg.html.md#mixing.ffmpeg.FfmpegTimeout) raised). A failed run raises
 [`FfmpegError`](_autosummary/mixing.ffmpeg.html.md#mixing.ffmpeg.FfmpegError): a `RuntimeError` carrying the tail of
@@ -3788,9 +3791,10 @@ General utilities for mixing video, audio, etc.
 
 ### Module Attributes
 
-| [`PACKAGE_NAME`](_autosummary/mixing.util.html.md#mixing.util.PACKAGE_NAME)   | The distribution whose extras the install hints name.                                                                        |
-|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| [`EXTRAS`](_autosummary/mixing.util.html.md#mixing.util.EXTRAS)         | `{extra: import names it supplies}`, each declared by the same-named extra in `pyproject.toml` (a test holds the two equal). |
+| [`FFMPEG_ENV_VAR`](_autosummary/mixing.util.html.md#mixing.util.FFMPEG_ENV_VAR)   | Environment variable naming the ffmpeg [`ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe) returns, before any lookup.   |
+|-------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| [`PACKAGE_NAME`](_autosummary/mixing.util.html.md#mixing.util.PACKAGE_NAME)     | The distribution whose extras the install hints name.                                                                              |
+| [`EXTRAS`](_autosummary/mixing.util.html.md#mixing.util.EXTRAS)           | `{extra: import names it supplies}`, each declared by the same-named extra in `pyproject.toml` (a test holds the two equal).       |
 
 ### Functions
 
@@ -3799,7 +3803,7 @@ General utilities for mixing video, audio, etc.
 | [`db_to_gain`](_autosummary/mixing.util.html.md#mixing.util.db_to_gain)(db)                               | Amplitude gain of `db` decibels: `10 ** (db / 20)`.                                                                                                                                       |
 | [`db_to_power`](_autosummary/mixing.util.html.md#mixing.util.db_to_power)(db)                              | Power ratio of `db` decibels: `10 ** (db / 10)`.                                                                                                                                          |
 | [`extra_for`](_autosummary/mixing.util.html.md#mixing.util.extra_for)(module)                            | The extra that supplies `module` (or a parent package of it), or `None`.                                                                                                                  |
-| [`ffmpeg_exe`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe)()                                 | Resolve an ffmpeg executable, preferring the pip-bundled binary.                                                                                                                          |
+| [`ffmpeg_exe`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe)()                                 | Resolve an ffmpeg executable: `$MIXING_FFMPEG`, else the one on `PATH`, else the pip-bundled build.                                                                                       |
 | [`gain_to_db`](_autosummary/mixing.util.html.md#mixing.util.gain_to_db)(gain)                             | Decibels of an amplitude `gain` (or peak, RMS): `20 log10(gain)`.                                                                                                                         |
 | [`get_path_from_clipboard`](_autosummary/mixing.util.html.md#mixing.util.get_path_from_clipboard)()                    | Get file path from clipboard and validate it.                                                                                                                                             |
 | [`has_ffmpeg`](_autosummary/mixing.util.html.md#mixing.util.has_ffmpeg)()                                 | Return True if the `ffmpeg` binary is available on `PATH`.                                                                                                                                |
@@ -3825,6 +3829,10 @@ broadest install wins; a caller that knows better names its extra
 
 * **Type:**
   The one table of mixing’s extras
+
+### mixing.util.FFMPEG_ENV_VAR *= 'MIXING_FFMPEG'*
+
+Environment variable naming the ffmpeg [`ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe) returns, before any lookup.
 
 ### mixing.util.PACKAGE_NAME *= 'mixing'*
 
@@ -3873,18 +3881,20 @@ The extra that supplies `module` (or a parent package of it), or `None`.
 
 ### mixing.util.ffmpeg_exe()
 
-Resolve an ffmpeg executable, preferring the pip-bundled binary.
+Resolve an ffmpeg executable: `$MIXING_FFMPEG`, else the one on `PATH`,
+else the pip-bundled build.
 
-Resolution order is `imageio-ffmpeg` (which itself honors the
-`IMAGEIO_FFMPEG_EXE` env var, then its bundled static binary, then the
-system `PATH`) and finally a bare `PATH` lookup. This is what lets
-subprocess-ffmpeg features work on a machine where only `pip install`
-ran — `imageio-ffmpeg` is a moviepy dependency, so it is present
-wherever mixing’s video stack is.
+`PATH` comes before the bundled binary so that ffmpeg and ffprobe, which
+[`mixing.probe`](_autosummary/mixing.probe.html.md#module-mixing.probe) pairs, come from one install wherever a system ffmpeg
+exists (the bundled build ships no ffprobe, and builds disagree on codec
+priming and on some containers, #136, #145). The fallback is
+`imageio-ffmpeg` (which itself honors `IMAGEIO_FFMPEG_EXE`), a moviepy
+dependency and so present wherever mixing’s video stack is: this is what lets
+subprocess-ffmpeg features work on a machine where only `pip install` ran.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – when no ffmpeg executable can be found, naming both
-      remedies (installing `imageio-ffmpeg` or a system ffmpeg).
+      remedies (installing a system ffmpeg or `imageio-ffmpeg`).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
@@ -4049,18 +4059,20 @@ Convert time value to seconds based on unit.
 
 # About this build
 
-This documentation was built on **2026-12-01 02:32 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa"><code>d47d5e0</code></a> on branch <code>main</code>, for **mixing 0.0.142** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 03:39 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/5ba911efe931d1454d96a2c95325080d089fb7f1"><code>5ba911e</code></a> on branch <code>main</code>, for **mixing 0.0.143** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.143) is ahead of the latest release on PyPI (0.0.142): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa"><code>d47d5e0493b9a057eb186c84a6a4854968662aaa</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/mixing/commit/5ba911efe931d1454d96a2c95325080d089fb7f1"><code>5ba911efe931d1454d96a2c95325080d089fb7f1</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | none                                                                                                                                                   |
+| Tags at this commit | <code>0.0.143</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/mixing</code>                                                                                                        |
 
@@ -4069,9 +4081,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/mixing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46560401072">46560401072</a>      |
+| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46568984900">46568984900</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>593c0f4f0daca74812107703c7ca5053eaef133f</code> (in the history of the built commit) |
+| Event commit | <code>4f3a98b0c728717199ee15a9d5c543543fe06d41</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4096,13 +4108,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mixing/0.0.142/">0.0.142</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/mixing/0.0.142/">0.0.142</a>, older than the documented version (0.0.143).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout d47d5e0493b9a057eb186c84a6a4854968662aaa
+git checkout 5ba911efe931d1454d96a2c95325080d089fb7f1
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

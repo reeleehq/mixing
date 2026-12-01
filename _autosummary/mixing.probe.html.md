@@ -48,12 +48,12 @@ uses that binary, `None` forces the banner. A file that does not exist raises
 
 ### Functions
 
-| [`probe`](#mixing.probe.probe)(media, \*[, ffprobe, count_packets, ...])   | Probe `media` with ffprobe when there is one, else with ffmpeg's banner.                                                                                                                                 |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`probe_duration`](#mixing.probe.probe_duration)(media, \*[, timeout, ffmpeg])      | The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.                                                                                                                               |
-| [`parse_banner`](#mixing.probe.parse_banner)(text)                                | A [`MediaProbe`](#mixing.probe.MediaProbe) from the text `ffmpeg -i FILE` prints (approximate).                                                                                       |
-| [`find_ffprobe`](#mixing.probe.find_ffprobe)(\*[, ffmpeg])                        | The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](mixing.util.html.md#mixing.util.ffmpeg_exe); a bare name is looked up on `PATH`), else on `PATH`, else `None`. |
-| [`snap_rate`](#mixing.probe.snap_rate)(fps)                                    | A float frame rate as the exact rate it stands for.                                                                                                                                                      |
+| [`probe`](#mixing.probe.probe)(media, \*[, ffprobe, count_packets, ...])   | Probe `media` with ffprobe when there is one, else with ffmpeg's banner.                                                                                                                                                                                                                                                                                                                                                               |
+|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`probe_duration`](#mixing.probe.probe_duration)(media, \*[, timeout, ffmpeg])      | The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.                                                                                                                                                                                                                                                                                                                                                             |
+| [`parse_banner`](#mixing.probe.parse_banner)(text)                                | A [`MediaProbe`](#mixing.probe.MediaProbe) from the text `ffmpeg -i FILE` prints (approximate).                                                                                                                                                                                                                                                                                                                     |
+| [`find_ffprobe`](#mixing.probe.find_ffprobe)(\*[, ffmpeg])                        | The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](mixing.util.html.md#mixing.util.ffmpeg_exe); a bare name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled build\*\*: a PATH ffprobe is not trusted with it (builds disagree on codec priming and stream starts, #136) unless that is the PATH ffmpeg too, and the probe then falls back to the ffmpeg banner. |
+| [`snap_rate`](#mixing.probe.snap_rate)(fps)                                    | A float frame rate as the exact rate it stands for.                                                                                                                                                                                                                                                                                                                                                                                    |
 
 ### Classes
 
@@ -288,7 +288,10 @@ m4a’s cover art), not a picture track.
 ### mixing.probe.find_ffprobe(, ffmpeg=None)
 
 The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](mixing.util.html.md#mixing.util.ffmpeg_exe); a bare
-name is looked up on `PATH`), else on `PATH`, else `None`.
+name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled
+build\*\*: a PATH ffprobe is not trusted with it (builds disagree on codec
+priming and stream starts, #136) unless that is the PATH ffmpeg too, and the
+probe then falls back to the ffmpeg banner.
 
 * **Return type:**
   [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]

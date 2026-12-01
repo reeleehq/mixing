@@ -4,8 +4,8 @@ ffmpeg-backed audio extraction and timeline-cut application.
 
 These functions run one ffmpeg each, through [`mixing.ffmpeg.run_ffmpeg()`](mixing.ffmpeg.html.md#mixing.ffmpeg.run_ffmpeg);
 they have no Python dependencies beyond the stdlib. Both take `ffmpeg=` (the
-executable; default [`mixing.util.ffmpeg_exe()`](mixing.util.html.md#mixing.util.ffmpeg_exe), which finds a pip-bundled
-build too: `"ffmpeg"` for the one on `PATH`) and `timeout=` (seconds the
+executable; default [`mixing.util.ffmpeg_exe()`](mixing.util.html.md#mixing.util.ffmpeg_exe), which prefers the ffmpeg on
+`PATH`, then a pip-bundled build) and `timeout=` (seconds the
 run may take; it is killed, with what it started, and
 [`FfmpegTimeout`](mixing.ffmpeg.html.md#mixing.ffmpeg.FfmpegTimeout) raised). A failed run raises
 [`FfmpegError`](mixing.ffmpeg.html.md#mixing.ffmpeg.FfmpegError): a `RuntimeError` carrying the tail of

@@ -2,18 +2,20 @@
 
 # About this build
 
-This documentation was built on **2026-12-01 02:32 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa"><code>d47d5e0</code></a> on branch <code>main</code>, for **mixing 0.0.142** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 03:39 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/5ba911efe931d1454d96a2c95325080d089fb7f1"><code>5ba911e</code></a> on branch <code>main</code>, for **mixing 0.0.143** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.0.143) is ahead of the latest release on PyPI (0.0.142): these docs describe unreleased code.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa"><code>d47d5e0493b9a057eb186c84a6a4854968662aaa</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/mixing/commit/5ba911efe931d1454d96a2c95325080d089fb7f1"><code>5ba911efe931d1454d96a2c95325080d089fb7f1</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | none                                                                                                                                                   |
+| Tags at this commit | <code>0.0.143</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/mixing</code>                                                                                                        |
 
@@ -22,9 +24,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/mixing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46560401072">46560401072</a>      |
+| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46568984900">46568984900</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>593c0f4f0daca74812107703c7ca5053eaef133f</code> (in the history of the built commit) |
+| Event commit | <code>4f3a98b0c728717199ee15a9d5c543543fe06d41</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +51,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mixing/0.0.142/">0.0.142</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/mixing/0.0.142/">0.0.142</a>, older than the documented version (0.0.143).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout d47d5e0493b9a057eb186c84a6a4854968662aaa
+git checkout 5ba911efe931d1454d96a2c95325080d089fb7f1
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

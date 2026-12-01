@@ -8,6 +8,7 @@ mixing.util
 
    .. autosummary::
    
+      FFMPEG_ENV_VAR
       PACKAGE_NAME
       EXTRAS
    

@@ -4,9 +4,10 @@ General utilities for mixing video, audio, etc.
 
 ### Module Attributes
 
-| [`PACKAGE_NAME`](#mixing.util.PACKAGE_NAME)   | The distribution whose extras the install hints name.                                                                        |
-|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| [`EXTRAS`](#mixing.util.EXTRAS)         | `{extra: import names it supplies}`, each declared by the same-named extra in `pyproject.toml` (a test holds the two equal). |
+| [`FFMPEG_ENV_VAR`](#mixing.util.FFMPEG_ENV_VAR)   | Environment variable naming the ffmpeg [`ffmpeg_exe()`](#mixing.util.ffmpeg_exe) returns, before any lookup.   |
+|-------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| [`PACKAGE_NAME`](#mixing.util.PACKAGE_NAME)     | The distribution whose extras the install hints name.                                                                              |
+| [`EXTRAS`](#mixing.util.EXTRAS)           | `{extra: import names it supplies}`, each declared by the same-named extra in `pyproject.toml` (a test holds the two equal).       |
 
 ### Functions
 
@@ -15,7 +16,7 @@ General utilities for mixing video, audio, etc.
 | [`db_to_gain`](#mixing.util.db_to_gain)(db)                               | Amplitude gain of `db` decibels: `10 ** (db / 20)`.                                                                                                                                       |
 | [`db_to_power`](#mixing.util.db_to_power)(db)                              | Power ratio of `db` decibels: `10 ** (db / 10)`.                                                                                                                                          |
 | [`extra_for`](#mixing.util.extra_for)(module)                            | The extra that supplies `module` (or a parent package of it), or `None`.                                                                                                                  |
-| [`ffmpeg_exe`](#mixing.util.ffmpeg_exe)()                                 | Resolve an ffmpeg executable, preferring the pip-bundled binary.                                                                                                                          |
+| [`ffmpeg_exe`](#mixing.util.ffmpeg_exe)()                                 | Resolve an ffmpeg executable: `$MIXING_FFMPEG`, else the one on `PATH`, else the pip-bundled build.                                                                                       |
 | [`gain_to_db`](#mixing.util.gain_to_db)(gain)                             | Decibels of an amplitude `gain` (or peak, RMS): `20 log10(gain)`.                                                                                                                         |
 | [`get_path_from_clipboard`](#mixing.util.get_path_from_clipboard)()                    | Get file path from clipboard and validate it.                                                                                                                                             |
 | [`has_ffmpeg`](#mixing.util.has_ffmpeg)()                                 | Return True if the `ffmpeg` binary is available on `PATH`.                                                                                                                                |
@@ -41,6 +42,10 @@ broadest install wins; a caller that knows better names its extra
 
 * **Type:**
   The one table of mixing’s extras
+
+### mixing.util.FFMPEG_ENV_VAR *= 'MIXING_FFMPEG'*
+
+Environment variable naming the ffmpeg [`ffmpeg_exe()`](#mixing.util.ffmpeg_exe) returns, before any lookup.
 
 ### mixing.util.PACKAGE_NAME *= 'mixing'*
 
@@ -89,18 +94,20 @@ The extra that supplies `module` (or a parent package of it), or `None`.
 
 ### mixing.util.ffmpeg_exe()
 
-Resolve an ffmpeg executable, preferring the pip-bundled binary.
+Resolve an ffmpeg executable: `$MIXING_FFMPEG`, else the one on `PATH`,
+else the pip-bundled build.
 
-Resolution order is `imageio-ffmpeg` (which itself honors the
-`IMAGEIO_FFMPEG_EXE` env var, then its bundled static binary, then the
-system `PATH`) and finally a bare `PATH` lookup. This is what lets
-subprocess-ffmpeg features work on a machine where only `pip install`
-ran — `imageio-ffmpeg` is a moviepy dependency, so it is present
-wherever mixing’s video stack is.
+`PATH` comes before the bundled binary so that ffmpeg and ffprobe, which
+[`mixing.probe`](mixing.probe.html.md#module-mixing.probe) pairs, come from one install wherever a system ffmpeg
+exists (the bundled build ships no ffprobe, and builds disagree on codec
+priming and on some containers, #136, #145). The fallback is
+`imageio-ffmpeg` (which itself honors `IMAGEIO_FFMPEG_EXE`), a moviepy
+dependency and so present wherever mixing’s video stack is: this is what lets
+subprocess-ffmpeg features work on a machine where only `pip install` ran.
 
 * **Raises:**
   [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – when no ffmpeg executable can be found, naming both
-      remedies (installing `imageio-ffmpeg` or a system ffmpeg).
+      remedies (installing a system ffmpeg or `imageio-ffmpeg`).
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 

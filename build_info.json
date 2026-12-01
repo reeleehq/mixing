@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T02:32:03Z",
+  "built_at": "2026-12-01T03:39:50Z",
   "package": {
     "name": "mixing",
-    "version": "0.0.142",
+    "version": "0.0.143",
     "display_name": "mixing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "d47d5e0493b9a057eb186c84a6a4854968662aaa",
-    "short_commit": "d47d5e0",
+    "commit": "5ba911efe931d1454d96a2c95325080d089fb7f1",
+    "short_commit": "5ba911e",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.143"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/mixing",
-    "commit_url": "https://github.com/reeleehq/mixing/commit/d47d5e0493b9a057eb186c84a6a4854968662aaa",
+    "commit_url": "https://github.com/reeleehq/mixing/commit/5ba911efe931d1454d96a2c95325080d089fb7f1",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/mixing",
-    "sha": "593c0f4f0daca74812107703c7ca5053eaef133f",
+    "sha": "4f3a98b0c728717199ee15a9d5c543543fe06d41",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46560401072",
-    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46560401072",
+    "run_id": "46568984900",
+    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46568984900",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,18 +58,20 @@
   },
   "site": {
     "modules_documented": 22,
-    "objects_documented": 248
+    "objects_documented": 249
   },
   "pypi": {
     "checked": true,
     "latest": "0.0.142",
-    "relation": "same",
+    "relation": "ahead",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout d47d5e0493b9a057eb186c84a6a4854968662aaa\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 5ba911efe931d1454d96a2c95325080d089fb7f1\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.143) is ahead of the latest release on PyPI (0.0.142): these docs describe unreleased code."
+    ]
   }
 }
