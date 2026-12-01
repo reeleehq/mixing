@@ -326,7 +326,10 @@ def test_a_partial_file_windows_still_holds_is_removed_on_a_retry(
     import mixing.decode as decode
     from mixing.decode import encode_float_chunks
 
-    monkeypatch.setattr(decode, "PARTIAL_REMOVE_WAIT_S", 0.0)
+    # a real ffmpeg may hold the file a moment after the two refusals here (a PATH
+    # build exits slower than the bundled one did on Windows CI): give it the
+    # retry's own default wait rather than none
+    monkeypatch.setattr(decode, "PARTIAL_REMOVE_WAIT_S", 0.05)
     real, refused = Path.unlink, []
 
     def unlink(self, missing_ok=False):
