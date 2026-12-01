@@ -70,6 +70,27 @@ def extract_audio(
     return Path(output_path)
 
 
+def _keeps_graph(keeps: Sequence[dict]) -> str:
+    """One ``trim`` + ``atrim`` pair per range (sorted, overlaps merged), joined by
+    ``concat``: frame-exact on every ffmpeg tried, where ``select``/``aselect`` left
+    the whole audio in on ffmpeg 8.0.1 (#145)."""
+    spans = sorted((float(k["start"]), float(k["end"])) for k in keeps)
+    merged: list[list[float]] = []
+    for start, end in spans:
+        if merged and start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    parts = []
+    for i, (start, end) in enumerate(merged):
+        window = f"start={start:.3f}:end={end:.3f}"
+        parts.append(f"[0:v]trim={window},setpts=PTS-STARTPTS[v{i}]")
+        parts.append(f"[0:a]atrim={window},asetpts=PTS-STARTPTS[a{i}]")
+    joined = "".join(f"[v{i}][a{i}]" for i in range(len(merged)))
+    parts.append(f"{joined}concat=n={len(merged)}:v=1:a=1[v][a]")
+    return ";".join(parts)
+
+
 def apply_keeps(
     input_path: PathLike,
     output_path: PathLike,
@@ -104,19 +125,19 @@ def apply_keeps(
     if not keeps:
         raise ValueError("keeps must contain at least one range")
     _refuse_existing(output_path, overwrite)
-    expr = "+".join(f"between(t,{k['start']:.3f},{k['end']:.3f})" for k in keeps)
-    vf = f"select='{expr}',setpts=N/FRAME_RATE/TB"
-    af = f"aselect='{expr}',asetpts=N/SR/TB"
+    graph = _keeps_graph(keeps)
     cmd = [
         ffmpeg or ffmpeg_exe(),
         "-hide_banner",
         "-y" if overwrite else "-n",
         "-i",
         str(input_path),
-        "-vf",
-        vf,
-        "-af",
-        af,
+        "-filter_complex",
+        graph,
+        "-map",
+        "[v]",
+        "-map",
+        "[a]",
         "-c:v",
         video_codec,
         "-preset",
