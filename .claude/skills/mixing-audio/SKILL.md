@@ -117,6 +117,8 @@ loop_audio("waves.wav", 240.0, crossfade_s=1.0, output="bed.wav")  # -> Path
 
 # duck a bed under dialogue (sidechain ducking, NOT a constant gain):
 quiet_bed = duck_audio("bed.wav", "dialogue.wav", duck_db=-12)  # -> Audio
+# phone footage: threshold above the sidechain's own floor, depth chosen so the voice sits 12 LU over the bed
+duck_audio("bed.wav", "voice.wav", threshold_db="auto", target_lu_diff=12, max_duck_db=24)
 
 # extract a clip (audio_src=None pulls a path from the clipboard):
 save_audio_clip("song.mp3", 10, 30, output="clip.mp3", format="mp3")

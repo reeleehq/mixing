@@ -37,7 +37,7 @@ Design principles:
 - Open-closed: Extensible via keyword arguments
 """
 
-from typing import Union, TYPE_CHECKING
+from typing import Optional, Union, TYPE_CHECKING
 from pathlib import Path
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -925,6 +925,76 @@ def _frame_rms_db(segment: "AudioSegment", *, frame_n: int) -> np.ndarray:
     return gain_to_db(np.maximum(rms, floor))
 
 
+#: ``threshold_db="auto"``: the threshold sits this far above the sidechain's own
+#: floor (dB).
+DEFAULT_DUCK_FLOOR_MARGIN_DB = 10.0
+#: The floor is this percentile of the sidechain's audible frame levels.
+DUCK_FLOOR_PERCENTILE = 20.0
+#: ``target_lu_diff``: the deepest duck (dB, positive) the loudness rule may ask.
+DEFAULT_MAX_DUCK_DB = 30.0
+#: Below this length (s) a region is too short for a loudness measurement
+#: (BS.1770 gates on 400 ms blocks); its RMS level stands in.
+MIN_LOUDNESS_REGION_S = 0.4
+#: The automatic threshold keeps frames above this level (dBFS) as "audible".
+_AUDIBLE_DB_ABOVE_SILENCE = 1.0
+
+
+def _floor_threshold_db(levels: np.ndarray, *, margin_db: float) -> float:
+    """``percentile_20(audible frame levels) + margin_db``: a threshold that room
+    tone, which never stops, does not cross.
+
+    >>> round(_floor_threshold_db(np.array([-60.0, -40.0, -40.0, -10.0]), margin_db=10), 1)
+    -38.0
+    """
+    silence = gain_to_db(db_to_gain(_MIX_SILENCE_FLOOR_DB))
+    audible = levels[levels > silence + _AUDIBLE_DB_ABOVE_SILENCE]
+    if len(audible) == 0:
+        return float("inf")  # nothing audible: nothing is active
+    return float(np.percentile(audible, DUCK_FLOOR_PERCENTILE)) + margin_db
+
+
+def _active_runs(active: np.ndarray) -> list[tuple[int, int]]:
+    """``[(start, stop), ...]`` frame ranges of the ``True`` runs of ``active``."""
+    edges = np.diff(np.concatenate(([0], active.astype(np.int8), [0])))
+    return list(zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)))
+
+
+def _region_level(data: np.ndarray, fs: int) -> float:
+    """Loudness (LUFS) of ``data``; its RMS level (dBFS) when too short to gate."""
+    from mixing.loudness import integrated_lufs
+
+    if len(data) >= MIN_LOUDNESS_REGION_S * fs:
+        level = integrated_lufs(data, fs)
+        if np.isfinite(level):
+            return level
+    rms = float(np.sqrt(np.mean(np.square(data)))) if len(data) else 0.0
+    return float(gain_to_db(max(rms, db_to_gain(_MIX_SILENCE_FLOOR_DB))))
+
+
+def _loudness_duck_targets(
+    active: np.ndarray,
+    *,
+    bed_segment: "AudioSegment",
+    side_segment: "AudioSegment",
+    frame_s: float,
+    target_lu_diff: float,
+    max_duck_db: float,
+) -> np.ndarray:
+    """Per-frame duck target (dB): per active region, just enough for the
+    sidechain to sit ``target_lu_diff`` LU above the bed there, at most
+    ``max_duck_db`` deep (and never a boost)."""
+    bed, bed_fs = segment_samples(bed_segment), bed_segment.frame_rate
+    side, side_fs = segment_samples(side_segment), side_segment.frame_rate
+    targets = np.zeros(len(active))
+    for start, stop in _active_runs(active):
+        a, b = start * frame_s, stop * frame_s
+        voice = _region_level(side[int(a * side_fs) : int(b * side_fs)], side_fs)
+        music = _region_level(bed[int(a * bed_fs) : int(b * bed_fs)], bed_fs)
+        needed = voice - target_lu_diff - music  # gain that lands the difference
+        targets[start:stop] = float(np.clip(needed, -max_duck_db, 0.0))
+    return targets
+
+
 def _hold_active(active: np.ndarray, *, hold_frames: int) -> np.ndarray:
     """Extend each active run forward by ``hold_frames`` frames."""
     if hold_frames <= 0:
@@ -938,7 +1008,7 @@ def _duck_gain_envelope(
     active: np.ndarray,
     *,
     frame_s: float,
-    duck_db: float,
+    duck_db: Union[float, np.ndarray],
     attack_s: float,
     release_s: float,
 ) -> np.ndarray:
@@ -951,7 +1021,7 @@ def _duck_gain_envelope(
 
     from mixing.loudness import attack_release
 
-    targets = np.where(active, duck_db, 0.0)
+    targets = np.where(active, duck_db, 0.0)  # duck_db: a depth or one per frame
     return attack_release(
         targets, step_s=frame_s, attack_s=attack_s, release_s=release_s, initial=0.0
     )
@@ -999,11 +1069,14 @@ def duck_audio(
     sidechain: Union[str, Path, Audio],
     *,
     duck_db: float = DEFAULT_DUCK_DB,
-    threshold_db: float = DEFAULT_DUCK_THRESHOLD_DB,
+    threshold_db: Union[float, str] = DEFAULT_DUCK_THRESHOLD_DB,
     attack_s: float = DEFAULT_DUCK_ATTACK_S,
     release_s: float = DEFAULT_DUCK_RELEASE_S,
     hold_s: float = DEFAULT_DUCK_HOLD_S,
     frame_s: float = DEFAULT_DUCK_FRAME_S,
+    target_lu_diff: Optional[float] = None,
+    max_duck_db: float = DEFAULT_MAX_DUCK_DB,
+    threshold_above_floor_db: float = DEFAULT_DUCK_FLOOR_MARGIN_DB,
     output: Output = None,
     **save_kwargs,
 ) -> Union[Audio, Path]:
@@ -1033,6 +1106,17 @@ def duck_audio(
         sidechain: The audio that triggers ducking — the dialogue track.
         duck_db: Gain (dB, ``<= 0``) held while the sidechain is active.
         threshold_db: Sidechain frames above this RMS dBFS count as active.
+            ``"auto"`` puts it ``threshold_above_floor_db`` above the sidechain's
+            own floor (the 20th percentile of its audible frame levels), so the
+            room tone of phone footage does not hold the bed down all video.
+        target_lu_diff: When set, the duck depth is not ``duck_db`` but is chosen
+            per active region: the sidechain's loudness there (LUFS; RMS for a
+            region under 0.4 s) minus the bed's, so the sidechain sits at least
+            this many LU above the bed (broadcast practice: 10 to 15), by the
+            least gain that gets there, never a boost and never deeper than
+            ``max_duck_db``.
+        max_duck_db: With ``target_lu_diff``, the deepest duck (dB, ``> 0``).
+        threshold_above_floor_db: The margin of ``threshold_db="auto"`` (dB).
         attack_s: Time constant for reaching the ducked level.
         release_s: Time constant for returning to unity.
         hold_s: How long the duck persists after the last active frame.
@@ -1060,6 +1144,11 @@ def duck_audio(
         if value < 0:
             raise ValueError(f"{name} must be >= 0, got {value}")
 
+    if isinstance(threshold_db, str) and threshold_db != "auto":
+        raise ValueError(f"threshold_db is a number or 'auto', got {threshold_db!r}")
+    if max_duck_db <= 0:
+        raise ValueError(f"max_duck_db must be > 0, got {max_duck_db}")
+
     bed_audio = bed if isinstance(bed, Audio) else Audio(bed)
     side_audio = sidechain if isinstance(sidechain, Audio) else Audio(sidechain)
 
@@ -1074,13 +1163,28 @@ def duck_audio(
     active = np.zeros(n_frames, dtype=bool)
     if len(side_segment) > 0:
         levels = _frame_rms_db(side_segment, frame_n=side_frame_n)
+        if threshold_db == "auto":
+            threshold_db = _floor_threshold_db(
+                levels, margin_db=threshold_above_floor_db
+            )
         overlap = min(n_frames, len(levels))
         active[:overlap] = levels[:overlap] > threshold_db
 
+    active = _hold_active(active, hold_frames=int(round(hold_s / frame_s)))
+    depth = duck_db
+    if target_lu_diff is not None:
+        depth = _loudness_duck_targets(
+            active,
+            bed_segment=bed_segment,
+            side_segment=side_segment,
+            frame_s=frame_s,
+            target_lu_diff=target_lu_diff,
+            max_duck_db=max_duck_db,
+        )
     gain_db = _duck_gain_envelope(
-        _hold_active(active, hold_frames=int(round(hold_s / frame_s))),
+        active,
         frame_s=frame_s,
-        duck_db=duck_db,
+        duck_db=depth,
         attack_s=attack_s,
         release_s=release_s,
     )
