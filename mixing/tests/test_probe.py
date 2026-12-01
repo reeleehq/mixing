@@ -703,11 +703,11 @@ def test_import_mixing_probe_loads_no_media_library():
     assert json.loads(proc.stdout.strip().splitlines()[-1]) == []
 
 
+@pytest.mark.skipif(sys.platform == 'win32', reason='names files without .exe')
 def test_a_path_ffprobe_is_not_paired_with_the_bundled_ffmpeg(monkeypatch, tmp_path):
     """#136: the pip-bundled ffmpeg ships no ffprobe; a ffprobe on PATH is another
     install, so there is none for it (the probe uses the banner). Another named
     ffmpeg is the caller's choice and gets PATH's ffprobe."""
-    import sys
     import types
 
     from mixing.probe import find_ffprobe

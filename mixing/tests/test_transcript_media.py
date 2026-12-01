@@ -38,8 +38,11 @@ def test_apply_keeps_keeps_only_the_ranges(clip, tmp_path):
     keeps = [{"start": 0.0, "end": 1.0}, {"start": 2.5, "end": 3.5}]
     out = apply_keeps(clip, tmp_path / "kept.mp4", keeps, preset="ultrafast")
     got = probe(out, ffprobe=None).duration
-    import subprocess as _sp  # DEBUG
-    assert got == pytest.approx(2.0, abs=0.2), (_sp.run([ffmpeg_exe(), "-hide_banner", "-i", str(out)], capture_output=True, text=True).stderr, _sp.run([ffmpeg_exe(), "-version"], capture_output=True, text=True).stdout[:60])
+    if got != pytest.approx(2.0, abs=0.2):  # DEBUG
+        import subprocess as _sp
+        r = _sp.run([ffmpeg_exe(), "-hide_banner", "-i", str(clip), "-vf", "select='between(t,0,1)+between(t,2.5,3.5)',setpts=N/FRAME_RATE/TB", "-an", "-f", "null", "-"], capture_output=True, text=True)
+        r2 = _sp.run([ffmpeg_exe(), "-hide_banner", "-i", str(out)], capture_output=True, text=True)
+        raise AssertionError((r.stderr[-1500:], r2.stderr[-900:], _sp.run([ffmpeg_exe(), "-version"], capture_output=True, text=True).stdout[:40]))
     with pytest.raises(ValueError, match="at least one"):
         apply_keeps(clip, tmp_path / "none.mp4", [])
 
