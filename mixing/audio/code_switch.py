@@ -35,6 +35,7 @@ each is imported on first use. The steps after the first are pure
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Callable, Mapping, Optional, Sequence
@@ -47,6 +48,9 @@ from mixing.audio.segmentation import Segment, find_segments
 LanguageId = Callable[[np.ndarray, int], Mapping[str, float]]
 #: ``(mono float samples, sample rate, language) -> text``.
 Transcriber = Callable[[np.ndarray, int, str], str]
+#: ``pair_cost(anchor_utterances, other_utterances) -> seconds``: a content signal
+#: for ``anchored_pairs(order="auto")``, added to a paired block's cost.
+PairCost = Callable[[Sequence["Utterance"], Sequence["Utterance"]], float]
 
 DFLT_LANGUAGES: tuple[str, ...] = ("fr", "zh")
 #: Silence that ends an utterance (seconds) and how quiet it is (dBFS):
@@ -325,8 +329,27 @@ def anchored_pairs(
     other_junk: Optional[Callable[[Utterance], bool]] = None,
     switch_cost_s: float = DFLT_SWITCH_COST_S,
     unpaired_cost_s: float = DFLT_UNPAIRED_COST_S,
+    pair_cost: Optional[PairCost] = None,
+    bracketed_anchor_ratio: Optional[float] = None,
 ) -> list[LanguagePair]:
     """Pairs anchored on the reliably identified language ``anchor``.
+
+    Two further keywords, both off by default:
+
+    - ``bracketed_anchor_ratio`` (say ``3``) is the recall rule for short anchor
+      words, whose language probability is low: an utterance that fails the
+      anchor test still becomes an anchor when its ``anchor`` probability is at
+      least that many times every other language's **and** both its neighbours
+      (in time) lean to another language by the same ratio (their best other
+      probability at least the ratio times their ``anchor`` probability).
+      Without the bracketing condition many non-anchors were promoted and
+      pairs lost (measured, #223).
+    - ``pair_cost(anchor_utterances, other_utterances) -> seconds`` (``order=
+      "auto"`` only) is added to the cost of every paired block it is asked
+      about: a content signal, negative for a block that looks like a true
+      pair. It must judge every candidate pair, not a subset: a scorer that
+      covers only some items makes the stretch it covers win at the neighbours'
+      expense (measured with an oracle, #223).
 
     Utterances where ``anchor`` is at least ``min_anchor_probability`` and every
     other language at most ``max_other_probability`` are anchors, merged across
@@ -383,13 +406,32 @@ def anchored_pairs(
         raise ValueError(f"order is one of {(*PAIR_ORDERS, AUTO_ORDER)}, got {order!r}")
     utts = sorted(utterances, key=lambda u: u.start)
     other = other or _other_language(utts, anchor)
+    starts = [u.start for u in utts]
+
+    def best_other(u: Utterance) -> float:
+        return max((p for lang, p in u.probs.items() if lang != anchor), default=0.0)
+
+    def leans_other(u: Utterance) -> bool:
+        return best_other(u) >= bracketed_anchor_ratio * u.probs.get(anchor, 0.0)
 
     def is_anchor(u: Utterance) -> bool:
         if anchor_junk is not None and anchor_junk(u):
             return False
         rest = [p for lang, p in u.probs.items() if lang != anchor]
-        return u.probs.get(anchor, 0.0) >= min_anchor_probability and all(
+        if u.probs.get(anchor, 0.0) >= min_anchor_probability and all(
             p <= max_other_probability for p in rest
+        ):
+            return True
+        if bracketed_anchor_ratio is None:
+            return False
+        k = bisect_left(starts, u.start)
+        if k == 0 or k == len(utts) - 1:
+            return False  # a bracket needs both neighbours
+        return (
+            u.probs.get(anchor, 0.0) > 0
+            and u.probs[anchor] >= bracketed_anchor_ratio * best_other(u)
+            and leans_other(utts[k - 1])
+            and leans_other(utts[k + 1])
         )
 
     def as_other(inside: Sequence[Utterance]) -> Optional[Segment]:
@@ -409,6 +451,7 @@ def anchored_pairs(
             min_other_s=min_other_s,
             switch_cost_s=switch_cost_s,
             unpaired_cost_s=unpaired_cost_s,
+            pair_cost=pair_cost,
         )
         return [
             LanguagePair(
@@ -468,6 +511,7 @@ def _cheapest_blocks(
     min_other_s: float,
     switch_cost_s: float,
     unpaired_cost_s: float,
+    pair_cost: Optional[PairCost] = None,
 ) -> list[_Block]:
     """The least-cost cut of ``(utterance, is_anchor)`` tokens into blocks,
     the ``order="auto"`` rule of :func:`anchored_pairs` (whose docstring states
@@ -500,7 +544,19 @@ def _cheapest_blocks(
             if flips == 0 or side_end - side_start < min_other_s:
                 yield i, inside + unpaired_cost_s, None
             else:
-                yield i, inside, ANCHOR_THEN_OTHER if kinds[i] else OTHER_THEN_ANCHOR
+                extra = 0.0
+                if pair_cost is not None:
+                    extra = float(
+                        pair_cost(
+                            [u for u, a in tokens[i:j] if a],
+                            [u for u, a in tokens[i:j] if not a],
+                        )
+                    )
+                yield (
+                    i,
+                    inside + extra,
+                    ANCHOR_THEN_OTHER if kinds[i] else OTHER_THEN_ANCHOR,
+                )
 
     # best[(j, last pair order)] = ((cost, anchor-then-other count), i, previous order)
     best: dict = {(0, None): ((0.0, 0), -1, None)}
@@ -660,6 +716,7 @@ __all__ = [
     "LanguagePair",
     "LanguageId",
     "Transcriber",
+    "PairCost",
     "language_utterances",
     "is_junk",
     "language_runs",
