@@ -5,19 +5,17 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-12-01 02:17 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/4eaebb8881f826dbd28b74d22c48fd90a35a2e12"><code>4eaebb8</code></a> on branch <code>main</code>, for **mixing 0.0.139** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 02:19 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/333af5241828e5841e5b602bd647813026a4d16b"><code>333af52</code></a> on branch <code>main</code>, for **mixing 0.0.141** (from <code>pyproject.toml</code>).
 
-:::{warning}
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.139) is behind the latest release on PyPI (0.0.140): `pip install mixing` gives newer code than these docs describe.
+:::{note}
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 :::
 
 ## Source
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/reeleehq/mixing/commit/4eaebb8881f826dbd28b74d22c48fd90a35a2e12"><code>4eaebb8881f826dbd28b74d22c48fd90a35a2e12</code></a> |
+| Commit | <a href="https://github.com/reeleehq/mixing/commit/333af5241828e5841e5b602bd647813026a4d16b"><code>333af5241828e5841e5b602bd647813026a4d16b</code></a> |
 | Branch | <code>main</code> |
 | Tags at this commit | none |
 | Working tree | clean |
@@ -28,9 +26,9 @@ The documentation and the package may be misaligned:
 | | |
 |---|---|
 | Repository | <code>reeleehq/mixing</code> |
-| Run | <a href="https://github.com/reeleehq/mixing/actions/runs/46558679925">46558679925</a> |
+| Run | <a href="https://github.com/reeleehq/mixing/actions/runs/46558696065">46558696065</a> |
 | Ref | <code>refs/heads/main</code> |
-| Event commit | <code>afa32af83fbc35efabc86ad27ea751da89aa5512</code> (in the history of the built commit) |
+| Event commit | <code>4eaebb8881f826dbd28b74d22c48fd90a35a2e12</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -55,13 +53,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mixing/0.0.140/">0.0.140</a>, newer than the documented version (0.0.139).
+Latest release: <a href="https://pypi.org/project/mixing/0.0.141/">0.0.141</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout 4eaebb8881f826dbd28b74d22c48fd90a35a2e12
+git checkout 333af5241828e5841e5b602bd647813026a4d16b
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
