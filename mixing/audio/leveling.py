@@ -32,6 +32,7 @@ above full scale).
 from __future__ import annotations
 
 import warnings
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable, Mapping, Optional, Sequence, Union
@@ -54,9 +55,43 @@ from ..loudness import (
 from .samples import as_audio, audio_samples, ffmpeg_float, segment_samples, to_audio
 from .turns import DEFAULT_PAD_S, Core, TurnLike, conform_segment, process_turns
 
-AudioFilter = Union[str, Callable[[Audio], Audio]]  # ffmpeg filter string or callable
 #: A stage of the per-turn chain: float samples ``(n, channels)`` in, same out.
 FloatStage = Callable[[np.ndarray], np.ndarray]
+
+
+@dataclass(frozen=True)
+class FloatFilter:
+    """A float-sample stage for ``compressor=`` / ``chains=`` / ``denoise=``.
+
+    Wraps ``fn(samples) -> samples`` (``with_rate=False``) or ``fn(samples, fs) ->
+    samples`` (``with_rate=True``, the shape of :data:`mixing.treatment.TreatmentFunc`),
+    samples float ``(n, channels)``. Unlike a bare ``Audio -> Audio`` callable it
+    runs with no integer PCM round trip, so it does not saturate above 0 dBFS.
+    A wrapper rather than a bare callable because the callable shapes cannot be
+    told apart by inspection.
+
+    >>> import numpy as np
+    >>> FloatFilter(lambda x: x * 2)(np.ones((2, 1)), 8000).tolist()
+    [[2.0], [2.0]]
+    """
+
+    fn: Callable[..., np.ndarray]
+    with_rate: bool = False
+
+    def __call__(self, samples: np.ndarray, fs: int) -> np.ndarray:
+        return self.fn(samples, fs) if self.with_rate else self.fn(samples)
+
+
+def float_filter(
+    fn: Callable[..., np.ndarray], *, with_rate: bool = False
+) -> FloatFilter:
+    """``fn`` as a :class:`FloatFilter`; ``with_rate=True`` when it takes ``(samples, fs)``,
+    e.g. ``float_filter(lambda x, fs: compress(x, fs, threshold_db=-20), with_rate=True)``."""
+    return FloatFilter(fn, with_rate)
+
+
+#: An ffmpeg filter string, an ``Audio -> Audio`` callable, or a :class:`FloatFilter`.
+AudioFilter = Union[str, Callable[[Audio], Audio], FloatFilter]
 
 # --- level_turns defaults ----------------------------------------------------
 DEFAULT_TARGET_LUFS = -16.0
@@ -256,9 +291,12 @@ def apply_ffmpeg_filter(
 def _as_stage(
     spec: AudioFilter | None, fs: int, like, *, compensate_latency: bool = False
 ) -> FloatStage | None:
-    """A float stage from an ffmpeg filter string or an ``Audio -> Audio`` callable."""
+    """A float stage from an ffmpeg filter string, an ``Audio -> Audio`` callable
+    or a :class:`FloatFilter`."""
     if spec is None:
         return None
+    if isinstance(spec, FloatFilter):
+        return lambda x: spec(x, fs)
     if callable(spec):
 
         def via_audio(x: np.ndarray) -> np.ndarray:
@@ -336,7 +374,8 @@ def level_turns(
             EQ. Speakers without an entry get no EQ.
         pregain_lufs: level each turn is set to before the compressor, so it
             treats all voices alike.
-        compressor: ffmpeg filter / callable / ``None`` to skip.
+        compressor: ffmpeg filter / callable / :func:`float_filter` stage (float
+            samples, no PCM round trip) / ``None`` to skip.
         denoise: filter applied to a turn whose noise floor (10th percentile of
             50 ms RMS), after levelling, is above ``denoise_above`` dBFS;
             ``None`` to skip. A filter string's fixed delay is compensated.
