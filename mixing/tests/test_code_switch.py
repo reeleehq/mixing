@@ -398,3 +398,74 @@ def test_weak_evidence_everywhere_is_ambiguous_not_the_first_language():
     assert Utterance(0, 1, {"fr": 0.0, "zh": 0.08}).decided() is None
     assert Utterance(0, 1, {"fr": 0.3, "zh": 0.05}).decided() == "fr"
     assert Utterance(0, 1, {"fr": 0.05, "zh": 0.3}).decided() == "zh"
+
+
+# --- #223: a pair-cost seam and the bracketed-anchor recall rule -------------------
+
+
+def _is_true_pair(truth):
+    spans = {(a, b) for pair in truth for a, b in [pair]}
+
+    def pair_cost(anchors, others):
+        if len(anchors) == 1 and len(others) == 1:
+            key = ((anchors[0].start, anchors[0].end), (others[0].start, others[0].end))
+            return -1.0 if key in spans else 0.0
+        return 0.0
+
+    return pair_cost
+
+
+def test_pair_cost_seam_decides_what_timing_cannot():
+    # pauses inside pairs are longer than between them: timing alone misreads
+    utts, truth = _bilingual(("zh-fr",) * 5, within=0.6, between=0.7)
+    timing_only = anchored_pairs(utts, anchor="fr", order="auto")
+    with_content = anchored_pairs(
+        utts, anchor="fr", order="auto", pair_cost=_is_true_pair(truth)
+    )
+    assert _as_items(with_content) == truth
+    assert len(with_content) == len(truth)
+    # the seam is the only difference: a zero cost changes nothing
+    assert (
+        anchored_pairs(utts, anchor="fr", order="auto", pair_cost=lambda a, o: 0.0)
+        == timing_only
+    )
+
+
+def test_pair_cost_is_asked_about_paired_blocks_only():
+    utts, _ = _bilingual(("zh-fr",) * 2)
+    seen = []
+
+    def spy(anchors, others):
+        seen.append((len(anchors), len(others)))
+        return 0.0
+
+    anchored_pairs(utts, anchor="fr", order="auto", pair_cost=spy)
+    assert seen and all(a >= 1 and o >= 1 for a, o in seen)
+
+
+def _short_number_lesson(*, middle_fr=0.6):
+    """zh, fr(short word, weak anchor), zh: the French word between two zh."""
+    return [
+        Utterance(0.0, 0.8, {"fr": 0.02, "zh": 0.95}, "zh1"),
+        Utterance(1.0, 1.3, {"fr": middle_fr, "zh": 0.15}, "fr?"),
+        Utterance(1.5, 2.3, {"fr": 0.02, "zh": 0.95}, "zh2"),
+    ]
+
+
+def test_bracketed_anchor_ratio_recovers_a_short_anchor_word():
+    utts = _short_number_lesson()
+    assert [p.anchor for p in anchored_pairs(utts, anchor="fr")] == [None]
+    got = anchored_pairs(utts, anchor="fr", bracketed_anchor_ratio=3)
+    assert [p.anchor for p in got if p.anchor] == [_seg(1.0, 1.3, "fr")]
+
+
+def test_bracketed_anchor_needs_both_neighbours_leaning_away():
+    utts = _short_number_lesson()
+    utts[2] = Utterance(1.5, 2.3, {"fr": 0.9, "zh": 0.02}, "fr2")  # a real anchor
+    got = anchored_pairs(utts, anchor="fr", bracketed_anchor_ratio=3)
+    assert _seg(1.0, 1.3, "fr") not in [p.anchor for p in got]  # merged or unpaired
+    # and not when it is not clearly French itself
+    weak = _short_number_lesson(middle_fr=0.3)
+    assert [
+        p.anchor for p in anchored_pairs(weak, anchor="fr", bracketed_anchor_ratio=3)
+    ] == [None]
