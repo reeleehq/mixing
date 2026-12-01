@@ -179,11 +179,11 @@ def insert_window(insert: np.ndarray, window: Span, *, sr: int) -> np.ndarray:
     """
     x = np.asarray(insert)
     k0, k1 = window
-    n = round((k1 - k0) * sr)
+    first = round(k0 * sr)  # the insert's sample at the window's start (may be < 0)
+    n = round(k1 * sr) - first  # edges rounded, not the length: windows tile (#218)
     if n <= 0:
         raise ValueError(f"nothing to insert: the window {window} is empty")
     out = np.zeros((n,) + x.shape[1:], dtype=x.dtype)
-    first = round(k0 * sr)  # the insert's sample at the window's start (may be < 0)
     lo, hi = max(first, 0), min(first + n, len(x))
     if hi > lo:
         out[lo - first : hi - first] = x[lo:hi]

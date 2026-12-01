@@ -201,7 +201,15 @@ def align_words(
     if isinstance(reference, str):
         raise TypeError("reference is a sequence of tokens: pass tokens_of(text)")
     timed, asr, origin = _speech(heard, normalize, split)
-    ref = [normalize(w) for w in reference]
+    # Match on pieces: a reference token ``split`` would cut ("twenty-five") is
+    # matched piece by piece, like the heard words, and folded back below.
+    units, owner = [], []
+    for k, word in enumerate(reference):
+        pieces = [p for p in (split(word) if split else [word]) if normalize(p)]
+        for piece in pieces or [word]:
+            units.append(piece)
+            owner.append(k)
+    ref = [normalize(w) for w in units]
     first = float(bounds[0]) if bounds else (timed[0][1] if timed else 0.0)
     last = float(bounds[1]) if bounds else (timed[-1][2] if timed else 0.0)
     out: list[WordTiming] = []
@@ -212,14 +220,14 @@ def align_words(
         nonlocal prev_end
         lo = max(lo, prev_end)
         hi = max(hi, lo)
-        weights = [max(1, len(ref[k]) or len(reference[k])) for k in indices]
+        weights = [max(1, len(ref[k]) or len(units[k])) for k in indices]
         total = float(sum(weights)) or 1.0
         t = lo
         for k, w in zip(indices, weights):
             length = (hi - lo) * (w / total)
             out.append(
                 (
-                    reference[k],
+                    units[k],
                     round(t, TIME_DECIMALS),
                     round(t + length, TIME_DECIMALS),
                 )
@@ -233,7 +241,7 @@ def align_words(
             for k in range(i2 - i1):
                 start = max(timed[j1 + k][1], prev_end)
                 end = max(timed[j1 + k][2], start)
-                out.append((reference[i1 + k], start, end))
+                out.append((units[i1 + k], start, end))
                 anchors[i1 + k] = origin[j1 + k]
                 prev_end = end
         elif tag == "replace":
@@ -246,6 +254,14 @@ def align_words(
             spread(range(i1, i2), prev_end, nxt)
         else:  # "insert": words heard that the text lacks; time passes
             prev_end = max(prev_end, timed[j2 - 1][2])
+    words, matched, token_anchors = [], 0, {}
+    for k, text in enumerate(reference):
+        mine = [u for u, o in enumerate(owner) if o == k]
+        start, end = out[mine[0]][1], out[mine[-1]][2]
+        words.append((text, start, end))
+        if all(u in anchors for u in mine):
+            matched += 1
+            token_anchors[k] = anchors[mine[0]]
     return AlignedWords(
-        words=out, matched=len(anchors), total=len(ref), anchors=anchors
+        words=words, matched=matched, total=len(reference), anchors=token_anchors
     )
