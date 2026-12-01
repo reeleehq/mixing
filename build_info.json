@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-01T01:59:39Z",
+  "built_at": "2026-12-01T02:17:41Z",
   "package": {
     "name": "mixing",
     "version": "0.0.139",
@@ -9,26 +9,24 @@
   },
   "git": {
     "available": true,
-    "commit": "e23d041cde8b23e7dc751859ef865097e322e9f1",
-    "short_commit": "e23d041",
+    "commit": "4eaebb8881f826dbd28b74d22c48fd90a35a2e12",
+    "short_commit": "4eaebb8",
     "branch": "main",
-    "tags": [
-      "0.0.139"
-    ],
+    "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/mixing",
-    "commit_url": "https://github.com/reeleehq/mixing/commit/e23d041cde8b23e7dc751859ef865097e322e9f1",
+    "commit_url": "https://github.com/reeleehq/mixing/commit/4eaebb8881f826dbd28b74d22c48fd90a35a2e12",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/mixing",
-    "sha": "7b99b2689c6b41dca1c0b06b8e915f297ff75362",
+    "sha": "afa32af83fbc35efabc86ad27ea751da89aa5512",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "46556383269",
-    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46556383269",
+    "run_id": "46558679925",
+    "run_url": "https://github.com/reeleehq/mixing/actions/runs/46558679925",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -62,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.139",
-    "relation": "same",
+    "latest": "0.0.140",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout e23d041cde8b23e7dc751859ef865097e322e9f1\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 4eaebb8881f826dbd28b74d22c48fd90a35a2e12\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.0.139) is behind the latest release on PyPI (0.0.140): `pip install mixing` gives newer code than these docs describe."
+    ]
   }
 }
