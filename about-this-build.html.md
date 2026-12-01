@@ -2,20 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-11-30 23:15 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a"><code>4e00e3b</code></a> on branch <code>main</code>, for **mixing 0.0.137** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-01 01:41 UTC** from commit <a href="https://github.com/reeleehq/mixing/commit/d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23"><code>d3e23a6</code></a> on branch <code>main</code>, for **mixing 0.0.138** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.0.137) is ahead of the latest release on PyPI (0.0.136): these docs describe unreleased code.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                        |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/reeleehq/mixing/commit/4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a"><code>4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a</code></a> |
+| Commit              | <a href="https://github.com/reeleehq/mixing/commit/d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23"><code>d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23</code></a> |
 | Branch              | <code>main</code>                                                                                                                                      |
-| Tags at this commit | <code>0.0.137</code>                                                                                                                                   |
+| Tags at this commit | <code>0.0.138</code>                                                                                                                                   |
 | Working tree        | clean                                                                                                                                                  |
 | Remote              | <code>https://github.com/reeleehq/mixing</code>                                                                                                        |
 
@@ -24,9 +22,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>reeleehq/mixing</code>                                                               |
-| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46533266995">46533266995</a>      |
+| Run          | <a href="https://github.com/reeleehq/mixing/actions/runs/46553902320">46553902320</a>      |
 | Ref          | <code>refs/heads/main</code>                                                               |
-| Event commit | <code>27433f6b99849ba222cd752fe7d51d1f2dcef5ce</code> (in the history of the built commit) |
+| Event commit | <code>08b83636671ffd7e48da126182e6711a8c111749</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +49,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/mixing/0.0.136/">0.0.136</a>, older than the documented version (0.0.137).
+Latest release: <a href="https://pypi.org/project/mixing/0.0.138/">0.0.138</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout 4e00e3be73e58dd8ff0bae9bb1d7632e5fd08c5a
+git checkout d3e23a654bd5428b7ead4c49041ce0c4a9ce3a23
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
