@@ -1002,7 +1002,9 @@ def _check_audio_start(audio_src: str, audio_start: float) -> None:
         )
 
 
-def _needs_loop(audio_src: str, video_duration: float, *, audio_start: float, tempo: float) -> bool:
+def _needs_loop(
+    audio_src: str, video_duration: float, *, audio_start: float, tempo: float
+) -> bool:
     """Whether the new audio, from ``audio_start`` at ``tempo``, ends before the video."""
     from ..probe import probe_duration
 
@@ -1052,7 +1054,8 @@ def _replace_audio_copy_video(
     duration = _video_duration(video_src)
     graph = _soundtrack_filter(
         duration,
-        loop=loop and _needs_loop(audio_src, duration, audio_start=audio_start, tempo=tempo),
+        loop=loop
+        and _needs_loop(audio_src, duration, audio_start=audio_start, tempo=tempo),
         audio_start=audio_start,
         tempo=tempo,
         fade_out=fade_out,
@@ -1081,7 +1084,8 @@ def _prepare_soundtrack(
     duration = _video_duration(video_src)
     graph = _soundtrack_filter(
         duration,
-        loop=loop and _needs_loop(audio_src, duration, audio_start=audio_start, tempo=tempo),
+        loop=loop
+        and _needs_loop(audio_src, duration, audio_start=audio_start, tempo=tempo),
         audio_start=audio_start,
         tempo=tempo,
         fade_out=fade_out,
