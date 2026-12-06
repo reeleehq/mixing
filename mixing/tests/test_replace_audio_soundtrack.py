@@ -91,13 +91,59 @@ def test_fade_out_lands_at_the_video_end(media, tmp_path):
 
 
 def test_tempo_changes_the_speed_not_the_pitch(media, tmp_path):
+    video, music, _ = media  # music: 1 s of silence, then a 800 Hz tone
+    out = replace_audio(str(video), str(music), tempo=2.0, output=str(tmp_path / "t.mp4"))
+    x = _pcm(out)
+    assert _rms(x[int(0.2 * SR) : int(0.4 * SR)]) < 300  # silence now ends at 0.5 s...
+    assert _rms(x[int(0.6 * SR) : int(0.8 * SR)]) > 2000  # ...and the tone is already on
+    tone = x[int(0.6 * SR) : int(1.4 * SR)]
+    freq = np.argmax(np.abs(np.fft.rfft(tone))) * SR / len(tone)
+    assert abs(freq - 800) < 30  # pitch kept
+
+
+def test_shaping_also_works_on_the_re_encode_path(media, tmp_path):
     video, music, _ = media
     out = replace_audio(
-        str(video), str(music), audio_start=1.0, tempo=1.5, output=str(tmp_path / "t.mp4")
-    )
-    x = _pcm(out)[SR // 4 : SR]
-    freq = np.argmax(np.abs(np.fft.rfft(x))) * SR / len(x)
-    assert abs(freq - 800) < 30  # pitch kept
+        str(video), str(music), audio_start=1.0, fade_out=0.5, preset="ultrafast",
+        output=str(tmp_path / "r.mp4"),
+    )  # fmt: skip  (an encoder setting: the video is re-encoded through moviepy)
+    x = _pcm(out)
+    assert abs(len(x) / SR - 2.0) < 0.2
+    assert _rms(x[: SR // 2]) > 1000  # the skipped-into tone
+    assert _rms(x[-SR // 20 :]) < _rms(x[: SR // 2]) / 3  # faded at the end
+
+
+def test_a_failed_stream_copy_falls_back_unless_asked_for(media, tmp_path, monkeypatch):
+    import mixing.video.video_ops as ops
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("ffmpeg could not replace the audio: codec not allowed")
+
+    monkeypatch.setattr(ops, "_replace_audio_copy_video", broken)
+    video, music, _ = media
+    out = replace_audio(str(video), str(music), output=str(tmp_path / "fb.mp4"))
+    assert Path(out).stat().st_size > 0  # re-encoded instead
+    with pytest.raises(RuntimeError, match="codec not allowed"):
+        replace_audio(
+            str(video), str(music), copy_video=True, output=str(tmp_path / "no.mp4")
+        )
+    assert not (tmp_path / "no.mp4").exists()
+
+
+def test_a_failed_ffmpeg_leaves_no_broken_file(media, tmp_path):
+    from mixing.video.video_ops import _run_ffmpeg_into
+    from mixing.util import ffmpeg_exe
+
+    target = tmp_path / "x.mp4"
+    with pytest.raises(RuntimeError):
+        _run_ffmpeg_into([ffmpeg_exe(), "-y", "-v", "error", "-i", "nope.mp4"], target, what="x")
+    assert list(tmp_path.glob("x*")) == [] and not list(tmp_path.glob(".x*"))
+
+
+def test_audio_start_past_the_end_is_refused(media, tmp_path):
+    video, _, short = media
+    with pytest.raises(ValueError, match="audio_start"):
+        replace_audio(str(video), str(short), audio_start=5.0, output=str(tmp_path / "p.mp4"))
 
 
 def test_audio_shorter_than_the_video_loops_when_matching(media, tmp_path):
@@ -107,7 +153,7 @@ def test_audio_shorter_than_the_video_loops_when_matching(media, tmp_path):
     quiet = replace_audio(
         str(video), str(short), match_duration=False, output=str(tmp_path / "n.mp4")
     )
-    assert len(_pcm(quiet)) / SR < 1.0  # played once and ended: not looped to the video
+    assert _rms(_pcm(quiet)[-SR // 2 :]) < 300  # played once, then silence: not looped
 
 
 def test_a_mix_or_encoder_setting_re_encodes_and_copy_video_true_refuses_it(media, tmp_path):
@@ -119,7 +165,7 @@ def test_a_mix_or_encoder_setting_re_encodes_and_copy_video_true_refuses_it(medi
 
 
 @pytest.mark.parametrize(
-    "bad", [{"tempo": 0}, {"tempo": float("nan")}, {"audio_start": -1}, {"fade_out": -1}]
+    "bad", [{"tempo": 0}, {"tempo": 1e-9}, {"tempo": 100}, {"tempo": float("nan")}, {"audio_start": -1}, {"fade_out": -1}]
 )
 def test_bad_values_are_refused_before_any_work(media, bad):
     video, music, _ = media
