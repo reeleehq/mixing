@@ -294,3 +294,24 @@ def test_insert_window_windows_tile_exactly():
         [insert_window(x, (a, b), sr=sr), insert_window(x, (b, c), sr=sr)]
     )
     assert np.array_equal(joined, insert_window(x, (a, c), sr=sr))
+
+
+def test_insert_window_tiles_for_random_cut_points():
+    """#218, property-style: for any a <= b <= c, (a, b) + (b, c) is exactly (a, c)."""
+    import random
+
+    import numpy as np
+
+    from mixing.splice import insert_window
+
+    rng = random.Random(218)
+    x = np.arange(60000, dtype=float)
+    for sr in (8000, 22050, 44100, 48000):
+        for _ in range(60):
+            a, b, c = sorted(rng.uniform(-0.2, 1.2) for _ in range(3))
+            if round(b * sr) == round(a * sr) or round(c * sr) == round(b * sr):
+                continue  # an empty window raises by design
+            joined = np.concatenate(
+                [insert_window(x, (a, b), sr=sr), insert_window(x, (b, c), sr=sr)]
+            )
+            assert np.array_equal(joined, insert_window(x, (a, c), sr=sr))
