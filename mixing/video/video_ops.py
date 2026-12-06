@@ -43,6 +43,7 @@ from pathlib import Path
 from collections.abc import Callable, Iterator, Mapping, Sequence
 import io
 import logging
+import math
 import os
 import tempfile
 import numpy as np
@@ -841,6 +842,10 @@ def replace_audio(
     mix_ratio: float = 1.0,
     output: Output = None,
     match_duration: bool = True,
+    audio_start: float = 0.0,
+    tempo: float = 1.0,
+    fade_out: float = 0.0,
+    copy_video: Optional[bool] = None,
     **save_kwargs,
 ) -> Path:
     """
@@ -853,19 +858,44 @@ def replace_audio(
                    0.5 = mix both equally). Values between 0 and 1 blend the audio tracks.
         output: Where to put the result — None (save beside the input), a file
             path, a directory (auto-named), or a callable sink. See mixing.egress.
-        match_duration: If True, adjust audio duration to match video
-        **save_kwargs: Additional arguments for video export
+        match_duration: If True, adjust audio duration to match video. Audio shorter
+            than the video loops; longer audio is cut at the video's end.
+        audio_start: Seconds into the new audio where it starts playing (default 0).
+        tempo: Speed factor of the new audio, pitch kept (``atempo``; 1.25 is 25% faster).
+        fade_out: Seconds of fade-out ending at the video's end (default none).
+        copy_video: ``True`` copies the video stream untouched (``-c:v copy``, no
+            re-encode); ``False`` re-encodes through moviepy; ``None`` (default) copies
+            when only the sound changes: a full replacement (``mix_ratio=1.0``) with no
+            ``save_kwargs`` (those describe a re-encode).
+        **save_kwargs: Additional arguments for video export (re-encode path only)
 
     Returns:
         Path to saved video with new/mixed audio
+
+    Raises:
+        ValueError: ``mix_ratio`` outside [0, 1], a non-positive ``tempo``, a negative
+            ``audio_start`` or ``fade_out``, or ``copy_video=True`` with a mix or
+            ``save_kwargs``.
 
     Examples:
         >>> replace_audio("video.mp4", "music.mp3")  # Replace audio completely  # doctest: +SKIP
         >>> replace_audio("video.mp4", "bgm.mp3", mix_ratio=0.5)  # Equal mix  # doctest: +SKIP
         >>> replace_audio("video.mp4", "voice.mp3", mix_ratio=0.7)  # 70% new, 30% original  # doctest: +SKIP
+        >>> replace_audio("v.mov", "m.mp3", audio_start=20, tempo=1.25, fade_out=0.5)  # doctest: +SKIP
     """
     if not 0.0 <= mix_ratio <= 1.0:
         raise ValueError(f"mix_ratio must be between 0.0 and 1.0, got {mix_ratio}")
+    if audio_start < 0 or fade_out < 0:
+        raise ValueError("audio_start and fade_out must be >= 0 seconds")
+    if not (math.isfinite(tempo) and tempo > 0):
+        raise ValueError(f"tempo must be finite and > 0, got {tempo!r}")
+    only_the_sound = mix_ratio == 1.0 and not save_kwargs
+    if copy_video and not only_the_sound:
+        raise ValueError(
+            "copy_video=True needs mix_ratio=1.0 and no save_kwargs (a mix or an "
+            "encoder setting re-encodes the video)"
+        )
+    copy = only_the_sound if copy_video is None else copy_video
 
     audio_name = Path(audio_src).stem
     default_path = _auto_video_path(video_src, f"audio_{audio_name}")
@@ -874,17 +904,152 @@ def replace_audio(
     _set_default_codecs(save_kwargs)
 
     def _write(output_path: Path) -> None:
-        _replace_audio_write(
-            video_src,
-            audio_src,
-            output_path,
-            mix_ratio=mix_ratio,
-            match_duration=match_duration,
-            **save_kwargs,
-        )
+        if copy:
+            _replace_audio_copy_video(
+                video_src,
+                audio_src,
+                output_path,
+                loop=match_duration,
+                audio_start=audio_start,
+                tempo=tempo,
+                fade_out=fade_out,
+            )
+        else:
+            with tempfile.TemporaryDirectory() as work:
+                prepared, looped = audio_src, match_duration
+                if (audio_start, tempo, fade_out) != (0.0, 1.0, 0.0):
+                    prepared = str(Path(work) / "soundtrack.wav")
+                    _prepare_soundtrack(
+                        video_src,
+                        audio_src,
+                        prepared,
+                        loop=match_duration,
+                        audio_start=audio_start,
+                        tempo=tempo,
+                        fade_out=fade_out,
+                    )
+                    looped = False  # the prepared track is already the video's length
+                _replace_audio_write(
+                    video_src,
+                    prepared,
+                    output_path,
+                    mix_ratio=mix_ratio,
+                    match_duration=looped,
+                    **save_kwargs,
+                )
         logger.info("Saved video with audio to: %s", output_path)
 
     return write_egress(output, default_path=default_path, write=_write)
+
+
+def _soundtrack_filter(
+    video_duration: float,
+    *,
+    loop: bool,
+    audio_start: float,
+    tempo: float,
+    fade_out: float,
+) -> str:
+    """The ``-filter_complex`` body turning input 1's audio into the video's soundtrack.
+
+    Start at ``audio_start``, loop it when ``loop`` (a shorter track fills the video),
+    change the tempo (pitch kept), cut at the video's length, fade out at its end.
+    """
+    from ..filtergraph import ATEMPO_DECIMALS, atempo_chain
+
+    steps = [f"atrim=start={audio_start:.6f}", "asetpts=PTS-STARTPTS"]
+    if loop:  # only a track too short for the video (see _needs_loop) is looped
+        steps.append("aloop=loop=-1:size=2147483647")
+    if tempo != 1.0:
+        steps += [f"atempo={f:.{ATEMPO_DECIMALS}f}" for f in atempo_chain(tempo)]
+    steps += [f"atrim=duration={video_duration:.6f}", "asetpts=PTS-STARTPTS"]
+    if fade_out > 0:
+        fade = min(fade_out, video_duration)
+        steps.append(f"afade=t=out:st={video_duration - fade:.6f}:d={fade:.6f}")
+    return "[1:a]" + ",".join(steps) + "[a]"
+
+
+def _needs_loop(audio_src: str, video_duration: float, *, audio_start: float, tempo: float) -> bool:
+    """Whether the new audio, from ``audio_start`` at ``tempo``, ends before the video."""
+    from ..probe import probe_duration
+
+    length = probe_duration(audio_src)
+    return length is None or (length - audio_start) / tempo < video_duration
+
+
+def _video_duration(video_src: str) -> float:
+    from ..probe import probe_duration
+
+    duration = probe_duration(video_src)
+    if not duration:
+        raise ValueError(f"cannot read the duration of {video_src!r}")
+    return duration
+
+
+def _replace_audio_copy_video(
+    video_src: str,
+    audio_src: str,
+    output_path: Path,
+    *,
+    loop: bool,
+    audio_start: float,
+    tempo: float,
+    fade_out: float,
+) -> None:
+    """Mux the new soundtrack under ``video_src`` with its video stream copied."""
+    import subprocess
+
+    from ..util import ffmpeg_exe
+
+    duration = _video_duration(video_src)
+    graph = _soundtrack_filter(
+        duration,
+        loop=loop and _needs_loop(audio_src, duration, audio_start=audio_start, tempo=tempo),
+        audio_start=audio_start,
+        tempo=tempo,
+        fade_out=fade_out,
+    )
+    cmd = [
+        ffmpeg_exe(), "-y", "-v", "error", "-i", str(video_src), "-i", str(audio_src),
+        "-filter_complex", graph, "-map", "0:v", "-map", "[a]",
+        "-t", f"{duration:.6f}", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
+        str(output_path),
+    ]  # fmt: skip
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode:
+        raise RuntimeError(f"ffmpeg could not replace the audio: {proc.stderr[-2000:]}")
+
+
+def _prepare_soundtrack(
+    video_src: str,
+    audio_src: str,
+    output_path: str,
+    *,
+    loop: bool,
+    audio_start: float,
+    tempo: float,
+    fade_out: float,
+) -> None:
+    """Render the shaped soundtrack of ``video_src`` to a wav, for the re-encode path."""
+    import subprocess
+
+    from ..util import ffmpeg_exe
+
+    duration = _video_duration(video_src)
+    graph = _soundtrack_filter(
+        duration,
+        loop=loop and _needs_loop(audio_src, duration, audio_start=audio_start, tempo=tempo),
+        audio_start=audio_start,
+        tempo=tempo,
+        fade_out=fade_out,
+    )
+    cmd = [
+        ffmpeg_exe(), "-y", "-v", "error", "-i", str(video_src), "-i", str(audio_src),
+        "-filter_complex", graph, "-map", "[a]", "-t", f"{duration:.6f}", str(output_path),
+    ]  # fmt: skip
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode:
+        raise RuntimeError(f"ffmpeg could not shape the audio: {proc.stderr[-2000:]}")
 
 
 def _replace_audio_write(
