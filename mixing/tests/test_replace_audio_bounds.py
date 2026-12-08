@@ -56,3 +56,20 @@ def test_a_picture_that_starts_late_keeps_its_last_frames(tmp_path):
     _lavfi(sound, "sine=f=440:d=6", extra=["-c:a", "aac"])
     out = replace_audio(str(shifted), str(sound), fade_out=0.5, output=str(tmp_path / "o.mp4"))
     assert probe(out).duration == pytest.approx((p.video_start or 0) + p.video_duration, abs=0.15)
+
+
+@needs_ffmpeg
+def test_the_re_encode_path_keeps_sound_to_the_end_of_its_output(tmp_path):
+    """moviepy writes the container's length: the shaped soundtrack must cover it, fade included."""
+    from mixing.probe import probe
+
+    video = tmp_path / "v.mp4"  # 2 s of picture, 4 s of sound
+    _lavfi(video, "color=c=red:s=64x48:d=2:r=24", "sine=f=220:d=4", extra=["-c:v", "libx264", "-c:a", "aac"])
+    sound = tmp_path / "s.m4a"
+    _lavfi(sound, "sine=f=440:d=6", extra=["-c:a", "aac"])
+    out = replace_audio(str(video), str(sound), fade_out=0.5, copy_video=False, output=str(tmp_path / "o.mp4"))
+    audio = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", str(out)],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()  # fmt: skip
+    assert float(audio) == pytest.approx(probe(out).duration, abs=0.15)

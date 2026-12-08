@@ -1091,10 +1091,17 @@ def _prepare_soundtrack(
     tempo: float,
     fade_out: float,
 ) -> None:
-    """Render the shaped soundtrack of ``video_src`` to a wav, for the re-encode path."""
+    """Render the shaped soundtrack of ``video_src`` to a wav, for the re-encode path.
+
+    That path writes through moviepy, whose output runs the container's length, so the
+    soundtrack (and its fade) is cut to that length, not to the picture's end.
+    """
+    from ..probe import probe_duration
     from ..util import ffmpeg_exe
 
-    duration = _video_duration(video_src)
+    duration = probe_duration(video_src)
+    if not duration:
+        raise ValueError(f"cannot read the duration of {video_src!r}")
     graph = _soundtrack_filter(
         duration,
         loop=loop
