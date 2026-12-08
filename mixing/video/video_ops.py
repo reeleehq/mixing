@@ -1016,13 +1016,16 @@ def _needs_loop(
 
 
 def _video_duration(video_src: str) -> float:
-    """How long the picture lasts: the video stream's duration, which a container
-    holding a longer audio track would overstate; the container's when the stream
-    states none."""
+    """Where the picture ends: the video stream's start plus its duration (a container
+    holding a longer audio track would overstate it); the container's duration when
+    the stream states none."""
     from ..probe import ProbeError, probe, probe_duration
 
     try:
-        duration = probe(video_src).video_duration
+        p = probe(video_src)
+        # -t and atrim count from the output's zero, so a picture that starts late ends at
+        # its start plus its length
+        duration = (p.video_start or 0.0) + p.video_duration if p.video_duration else None
     except ProbeError:  # what ffprobe cannot read, the container's duration may still say
         duration = None
     duration = duration or probe_duration(video_src)
