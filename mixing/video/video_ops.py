@@ -890,8 +890,11 @@ def replace_audio(
     """
     if not 0.0 <= mix_ratio <= 1.0:
         raise ValueError(f"mix_ratio must be between 0.0 and 1.0, got {mix_ratio}")
-    if audio_start < 0 or fade_out < 0:
-        raise ValueError("audio_start and fade_out must be >= 0 seconds")
+    if not all(math.isfinite(x) and x >= 0 for x in (audio_start, fade_out)):
+        raise ValueError(
+            f"audio_start and fade_out must be finite and >= 0 seconds, "
+            f"got {audio_start!r} and {fade_out!r}"
+        )
     if not (math.isfinite(tempo) and MIN_TEMPO <= tempo <= MAX_TEMPO):
         raise ValueError(
             f"tempo must be between {MIN_TEMPO} and {MAX_TEMPO}, got {tempo!r}"
@@ -1013,9 +1016,16 @@ def _needs_loop(
 
 
 def _video_duration(video_src: str) -> float:
-    from ..probe import probe_duration
+    """How long the picture lasts: the video stream's duration, which a container
+    holding a longer audio track would overstate; the container's when the stream
+    states none."""
+    from ..probe import ProbeError, probe, probe_duration
 
-    duration = probe_duration(video_src)
+    try:
+        duration = probe(video_src).video_duration
+    except ProbeError:  # what ffprobe cannot read, the container's duration may still say
+        duration = None
+    duration = duration or probe_duration(video_src)
     if not duration:
         raise ValueError(f"cannot read the duration of {video_src!r}")
     return duration
