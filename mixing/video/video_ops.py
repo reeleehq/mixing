@@ -890,8 +890,11 @@ def replace_audio(
     """
     if not 0.0 <= mix_ratio <= 1.0:
         raise ValueError(f"mix_ratio must be between 0.0 and 1.0, got {mix_ratio}")
-    if audio_start < 0 or fade_out < 0:
-        raise ValueError("audio_start and fade_out must be >= 0 seconds")
+    if not all(math.isfinite(x) and x >= 0 for x in (audio_start, fade_out)):
+        raise ValueError(
+            f"audio_start and fade_out must be finite and >= 0 seconds, "
+            f"got {audio_start!r} and {fade_out!r}"
+        )
     if not (math.isfinite(tempo) and MIN_TEMPO <= tempo <= MAX_TEMPO):
         raise ValueError(
             f"tempo must be between {MIN_TEMPO} and {MAX_TEMPO}, got {tempo!r}"
@@ -1013,9 +1016,19 @@ def _needs_loop(
 
 
 def _video_duration(video_src: str) -> float:
-    from ..probe import probe_duration
+    """Where the picture ends: the video stream's start plus its duration (a container
+    holding a longer audio track would overstate it); the container's duration when
+    the stream states none."""
+    from ..probe import ProbeError, probe, probe_duration
 
-    duration = probe_duration(video_src)
+    try:
+        p = probe(video_src)
+        # -t and atrim count from the output's zero, so a picture that starts late ends at
+        # its start plus its length
+        duration = (p.video_start or 0.0) + p.video_duration if p.video_duration else None
+    except ProbeError:  # what ffprobe cannot read, the container's duration may still say
+        duration = None
+    duration = duration or probe_duration(video_src)
     if not duration:
         raise ValueError(f"cannot read the duration of {video_src!r}")
     return duration
@@ -1078,10 +1091,17 @@ def _prepare_soundtrack(
     tempo: float,
     fade_out: float,
 ) -> None:
-    """Render the shaped soundtrack of ``video_src`` to a wav, for the re-encode path."""
+    """Render the shaped soundtrack of ``video_src`` to a wav, for the re-encode path.
+
+    That path writes through moviepy, whose output runs the container's length, so the
+    soundtrack (and its fade) is cut to that length, not to the picture's end.
+    """
+    from ..probe import probe_duration
     from ..util import ffmpeg_exe
 
-    duration = _video_duration(video_src)
+    duration = probe_duration(video_src)
+    if not duration:
+        raise ValueError(f"cannot read the duration of {video_src!r}")
     graph = _soundtrack_filter(
         duration,
         loop=loop
