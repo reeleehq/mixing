@@ -1025,8 +1025,12 @@ def _video_duration(video_src: str) -> float:
         p = probe(video_src)
         # -t and atrim count from the output's zero, so a picture that starts late ends at
         # its start plus its length
-        duration = (p.video_start or 0.0) + p.video_duration if p.video_duration else None
-    except ProbeError:  # what ffprobe cannot read, the container's duration may still say
+        duration = (
+            (p.video_start or 0.0) + p.video_duration if p.video_duration else None
+        )
+    except (
+        ProbeError
+    ):  # what ffprobe cannot read, the container's duration may still say
         duration = None
     duration = duration or probe_duration(video_src)
     if not duration:
