@@ -1,32 +1,34 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-10T17:51:45Z",
+  "built_at": "2026-12-10T18:10:12Z",
   "package": {
     "name": "mixing",
-    "version": "0.0.146",
+    "version": "0.0.148",
     "display_name": "mixing",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "922f67eebb6918bb240a0c308b3c7c793494a21b",
-    "short_commit": "922f67e",
+    "commit": "b50cd15f5317e0d676c401ee6f9c9ba6b8917a90",
+    "short_commit": "b50cd15",
     "branch": "main",
-    "tags": [],
+    "tags": [
+      "0.0.148"
+    ],
     "dirty": false,
     "remote_url": "https://github.com/reeleehq/mixing",
-    "commit_url": "https://github.com/reeleehq/mixing/commit/922f67eebb6918bb240a0c308b3c7c793494a21b",
+    "commit_url": "https://github.com/reeleehq/mixing/commit/b50cd15f5317e0d676c401ee6f9c9ba6b8917a90",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "reeleehq/mixing",
-    "sha": "922f67eebb6918bb240a0c308b3c7c793494a21b",
+    "sha": "bd5292befb6a44eaf55df5ef6fcca33928a85204",
     "sha_in_history": true,
     "ref": "refs/heads/main",
     "ref_name": "main",
-    "run_id": "48605907527",
-    "run_url": "https://github.com/reeleehq/mixing/actions/runs/48605907527",
+    "run_id": "48610332551",
+    "run_url": "https://github.com/reeleehq/mixing/actions/runs/48610332551",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,11 +62,11 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.0.146",
+    "latest": "0.0.148",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout 922f67eebb6918bb240a0c308b3c7c793494a21b\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/reeleehq/mixing && cd mixing\ngit checkout b50cd15f5317e0d676c401ee6f9c9ba6b8917a90\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,
