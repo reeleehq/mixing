@@ -10,6 +10,7 @@ version = "0.0.146"
 description = "Tools for video and audio editing"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "Apache-2.0"
 keywords = []
 authors = [
     { name = "Thor Whalen" },
@@ -25,8 +26,6 @@ dependencies = [
     "xdol",
 ]
 
-[project.license]
-text = "MIT"
 
 [project.urls]
 Homepage = "https://github.com/thorwhalen/mixing"

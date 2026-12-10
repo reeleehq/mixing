@@ -130,4 +130,4 @@ Using Claude Code? These are discovered automatically from `.claude/`. The archi
 
 ## License
 
-MIT
+Apache-2.0
