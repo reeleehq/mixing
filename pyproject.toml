@@ -28,7 +28,7 @@ dependencies = [
 
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/mixing"
+Homepage = "https://github.com/reeleehq/mixing"
 
 [project.optional-dependencies]
 # The media backends: everything mixing.audio and mixing.video import.
