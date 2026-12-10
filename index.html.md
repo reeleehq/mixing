@@ -132,6 +132,6 @@ Using Claude Code? These are discovered automatically from `.claude/`. The archi
 
 ## License
 
-MIT
+Apache-2.0
 
 <p class="epythet-aggregates">This documentation as a single file: <a href="mixing.md">mixing.md</a> (Markdown, for agents).</p>
