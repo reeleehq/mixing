@@ -928,7 +928,7 @@ def test_the_same_clip_gets_a_measured_support_once_its_window_fits_it(
     correlation can prefer one. 30.0 is where this clip was cut from, which the vote now
     settles on, but a fixture that cannot distinguish them cannot demonstrate an offset
     being corrected. The evidence that #41's rule fixes offsets is the measurement on real
-    cross-device material (thorwhalen/muvid#59), where the wrong answer was wrong by 102 s
+    cross-device material (reeleehq/muvid#59), where the wrong answer was wrong by 102 s
     against a reference that does not repeat verbatim.
 
     The support is deliberately not asserted to be 1.0: with two equally true answers some

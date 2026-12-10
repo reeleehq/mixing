@@ -2,7 +2,7 @@
 
 A small, permissively-licensed (librosa, ISC) audio-analysis primitive that any consumer
 can reuse to answer "where are the beats and where is the rhythmic energy in this audio".
-Its first customer is muvid's footage-scoring layer (thorwhalen/muvid#13), which computes a
+Its first customer is muvid's footage-scoring layer (reeleehq/muvid#13), which computes a
 :func:`beat_grid` **once on the clean master song** and maps every clip onto it via the
 clip's known offset — but nothing here is footage-specific.
 
