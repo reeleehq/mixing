@@ -1,4 +1,4 @@
-> built 2026-12-23 03:22 UTC from d59109a (main) · mixing 0.0.148. Details: build_info.json
+> built 2026-12-23 20:19 UTC from 8dd35c6 (main) · mixing 0.0.149. Details: build_info.json
 
 # index.html.md
 
@@ -108,29 +108,29 @@ pip install mixing[ml]         # torch + transformers — find_segments(strategy
 | `mixing.dubbing`     | `text_to_speech`, `list_voices`, `translate_srt`, `dub_video_from_srt`                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `mixing.srt`         | `Cue`, `parse_srt`, `dump_srt`, `seconds_to_srt_time`                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
-See the [skills](.claude/skills/) for the full, example-driven API of each.
+See the [skills]() for the full, example-driven API of each.
 
 ## Driving it with AI agents
 
 `mixing` is built to be driven by AI coding agents. The fastest, most reliable way to use it is through the bundled **skills** and **agents** in
-[`.claude/`](.claude/) — task-oriented playbooks that encode the right functions, the calling conventions, and the gotchas, so an agent gets it right the first time.
+[`.claude/`]() — task-oriented playbooks that encode the right functions, the calling conventions, and the gotchas, so an agent gets it right the first time.
 
 **Skills** (`.claude/skills/`) — *how to use mixing for a task*:
 
-| Skill                                                            | Use it for                                                                          |
-|------------------------------------------------------------------|-------------------------------------------------------------------------------------|
-| [`mixing`](.claude/skills/mixing/SKILL.md)                       | **Start here** — router, architecture, the `output` protocol, extras                |
-| [`mixing-audio`](.claude/skills/mixing-audio/SKILL.md)           | slice, fade, crop, concat, overlay, normalize, align, segment audio                 |
-| [`mixing-video`](.claude/skills/mixing-video/SKILL.md)           | slice, crop, loop, speed, replace/normalize audio, Ken Burns, thumbnails, subtitles |
-| [`mixing-transcript`](.claude/skills/mixing-transcript/SKILL.md) | transcribe, remove fillers, SRT/prose, chapters                                     |
-| [`mixing-dubbing`](.claude/skills/mixing-dubbing/SKILL.md)       | TTS re-voicing & SRT translation                                                    |
+| Skill                   | Use it for                                                                          |
+|-------------------------|-------------------------------------------------------------------------------------|
+| [`mixing`]()            | **Start here** — router, architecture, the `output` protocol, extras                |
+| [`mixing-audio`]()      | slice, fade, crop, concat, overlay, normalize, align, segment audio                 |
+| [`mixing-video`]()      | slice, crop, loop, speed, replace/normalize audio, Ken Burns, thumbnails, subtitles |
+| [`mixing-transcript`]() | transcribe, remove fillers, SRT/prose, chapters                                     |
+| [`mixing-dubbing`]()    | TTS re-voicing & SRT translation                                                    |
 
 **Agents** (`.claude/agents/`):
 
-- [`mixing-editor`](.claude/agents/mixing-editor.md) — performs an editing task end-to-end (“edit this media …”).
-- [`mixing-dev`](.claude/agents/mixing-dev.md) — works *on* the mixing codebase.
+- [`mixing-editor`]() — performs an editing task end-to-end (“edit this media …”).
+- [`mixing-dev`]() — works *on* the mixing codebase.
 
-Using Claude Code? These are discovered automatically from `.claude/`. The architectural contract they share lives in [`.claude/CLAUDE.md`](.claude/CLAUDE.md).
+Using Claude Code? These are discovered automatically from `.claude/`. The architectural contract they share lives in [`.claude/CLAUDE.md`]().
 
 ## License
 
@@ -1674,8 +1674,8 @@ The move is resolved by `burns.resolve_move` at the frame’s aspect
 the image is letter- or pillarboxed to that aspect first when
 `fit="fit"`, and every window is slid inside the content box (see
 [`Still`](_autosummary/mixing.edit.html.md#mixing.edit.Still)). `burns` renders integer rates only, so a fractional
-`fps` (29.97) is rendered at the next integer with the \*\*same frame
-count\*\*; each part restamps the frames at the edit’s rate (the move runs
+`fps` (29.97) is rendered at the next integer with the **same frame
+count**; each part restamps the frames at the edit’s rate (the move runs
 0.1% slower; no frame is dropped or repeated). The default
 `still_renderer` of [`render()`](_autosummary/mixing.edit.html.md#mixing.edit.render); any callable with this signature
 can replace it.
@@ -2053,12 +2053,12 @@ uses that binary, `None` forces the banner. A file that does not exist raises
 
 ### Functions
 
-| [`probe`](_autosummary/mixing.probe.html.md#mixing.probe.probe)(media, \*[, ffprobe, count_packets, ...])   | Probe `media` with ffprobe when there is one, else with ffmpeg's banner.                                                                                                                                                                                                                                                                                                                                                               |
-|----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`probe_duration`](_autosummary/mixing.probe.html.md#mixing.probe.probe_duration)(media, \*[, timeout, ffmpeg])      | The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.                                                                                                                                                                                                                                                                                                                                                             |
-| [`parse_banner`](_autosummary/mixing.probe.html.md#mixing.probe.parse_banner)(text)                                | A [`MediaProbe`](_autosummary/mixing.probe.html.md#mixing.probe.MediaProbe) from the text `ffmpeg -i FILE` prints (approximate).                                                                                                                                                                                                                                                                                                                     |
-| [`find_ffprobe`](_autosummary/mixing.probe.html.md#mixing.probe.find_ffprobe)(\*[, ffmpeg])                        | The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe); a bare name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled build\*\*: a PATH ffprobe is not trusted with it (builds disagree on codec priming and stream starts, #136) unless that is the PATH ffmpeg too, and the probe then falls back to the ffmpeg banner. |
-| [`snap_rate`](_autosummary/mixing.probe.html.md#mixing.probe.snap_rate)(fps)                                    | A float frame rate as the exact rate it stands for.                                                                                                                                                                                                                                                                                                                                                                                    |
+| [`probe`](_autosummary/mixing.probe.html.md#mixing.probe.probe)(media, \*[, ffprobe, count_packets, ...])   | Probe `media` with ffprobe when there is one, else with ffmpeg's banner.                                                                                                                                                                                                                                                                                                                                                           |
+|----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`probe_duration`](_autosummary/mixing.probe.html.md#mixing.probe.probe_duration)(media, \*[, timeout, ffmpeg])      | The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.                                                                                                                                                                                                                                                                                                                                                         |
+| [`parse_banner`](_autosummary/mixing.probe.html.md#mixing.probe.parse_banner)(text)                                | A [`MediaProbe`](_autosummary/mixing.probe.html.md#mixing.probe.MediaProbe) from the text `ffmpeg -i FILE` prints (approximate).                                                                                                                                                                                                                                                                                                                 |
+| [`find_ffprobe`](_autosummary/mixing.probe.html.md#mixing.probe.find_ffprobe)(\*[, ffmpeg])                        | The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe); a bare name is looked up on `PATH`), else the one on `PATH`, **except for the pip-bundled build**: a PATH ffprobe is not trusted with it (builds disagree on codec priming and stream starts, #136) unless that is the PATH ffmpeg too, and the probe then falls back to the ffmpeg banner. |
+| [`snap_rate`](_autosummary/mixing.probe.html.md#mixing.probe.snap_rate)(fps)                                    | A float frame rate as the exact rate it stands for.                                                                                                                                                                                                                                                                                                                                                                                |
 
 ### Classes
 
@@ -2293,8 +2293,8 @@ m4a’s cover art), not a picture track.
 ### mixing.probe.find_ffprobe(`*`, ffmpeg=None)
 
 The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](_autosummary/mixing.util.html.md#mixing.util.ffmpeg_exe); a bare
-name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled
-build\*\*: a PATH ffprobe is not trusted with it (builds disagree on codec
+name is looked up on `PATH`), else the one on `PATH`, **except for the pip-bundled
+build**: a PATH ffprobe is not trusted with it (builds disagree on codec
 priming and stream starts, #136) unless that is the PATH ffmpeg too, and the
 probe then falls back to the ffmpeg banner.
 
@@ -4135,18 +4135,18 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-23 03:22 UTC** from commit d59109a on branch main, for **mixing 0.0.148** (from pyproject.toml).
+This documentation was built on **2026-12-23 20:19 UTC** from commit 8dd35c6 on branch main, for **mixing 0.0.149** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.0.148) is behind the latest release on PyPI (0.0.149): `pip install mixing` gives newer code than these docs describe.
+- The documented version (0.0.149) is behind the latest release on PyPI (0.0.150): `pip install mixing` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | d59109a2d7fda6e7a599f924c5d5eaddc974ebce |
+| Commit              | 8dd35c695c52c0c5248e94735fcdf8e8d531bbb5 |
 | Branch              | main                                     |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -4157,15 +4157,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | reeleehq/mixing                                                               |
-| Run          | 51235249323                                                                   |
+| Run          | 51426902414                                                                   |
 | Ref          | refs/heads/main                                                               |
-| Event commit | d59109a2d7fda6e7a599f924c5d5eaddc974ebce (in the history of the built commit) |
+| Event commit | 8dd35c695c52c0c5248e94735fcdf8e8d531bbb5 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.26  |
+| epythet  | 0.2.32  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -4184,14 +4184,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.0.149, newer than the documented version (0.0.148).
+Latest release: 0.0.150, newer than the documented version (0.0.149).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/reeleehq/mixing && cd mixing
-git checkout d59109a2d7fda6e7a599f924c5d5eaddc974ebce
-pip install "epythet==0.2.26"
+git checkout 8dd35c695c52c0c5248e94735fcdf8e8d531bbb5
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

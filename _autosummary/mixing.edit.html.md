@@ -249,8 +249,8 @@ The move is resolved by `burns.resolve_move` at the frame’s aspect
 the image is letter- or pillarboxed to that aspect first when
 `fit="fit"`, and every window is slid inside the content box (see
 [`Still`](#mixing.edit.Still)). `burns` renders integer rates only, so a fractional
-`fps` (29.97) is rendered at the next integer with the \*\*same frame
-count\*\*; each part restamps the frames at the edit’s rate (the move runs
+`fps` (29.97) is rendered at the next integer with the **same frame
+count**; each part restamps the frames at the edit’s rate (the move runs
 0.1% slower; no frame is dropped or repeated). The default
 `still_renderer` of [`render()`](#mixing.edit.render); any callable with this signature
 can replace it.

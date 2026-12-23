@@ -29,7 +29,7 @@
 - [mixing.ffmpeg](_autosummary/mixing.ffmpeg.html.md): Run one ffmpeg process with a watchdog: the runner mixing.decode and
 - [mixing.filtergraph](_autosummary/mixing.filtergraph.html.md): Pure ffmpeg filter-string builders: no media dependency, no I/O.
 - [For AI agents](ai-agents.html.md): mixing ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 03:22 UTC from commit d59109a on branch main, for mixing ...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 20:19 UTC from commit 8dd35c6 on branch main, for mixing ...
 
 ## Optional
 
