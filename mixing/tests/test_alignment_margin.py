@@ -4,7 +4,7 @@ Issue #47. ``support`` answers "how much of the clip's own evidence reaches this
 offset". What nothing reported was the other half of the question a trust gate actually
 asks: **"and how much reaches somewhere else instead?"** Three scalars have now been
 measured NOT to separate a correct alignment from a wrong one on real cross-device
-material (thorwhalen/muvid#59):
+material (reeleehq/muvid#59):
 
 - ``confidence`` — the wrong offset's peak scored 0.987-0.993 of the right one's, and on
   one clip the wrong offset scored HIGHER;

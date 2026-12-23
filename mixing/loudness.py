@@ -50,7 +50,15 @@ from typing import (
 )
 
 from mixing.errors import GainCappedWarning  # noqa: F401  (re-exported)
-from mixing.util import LOUDNESS_EXTRA, ffmpeg_exe, install_hint, require_package
+from mixing.util import (
+    LOUDNESS_EXTRA,
+    db_to_gain,
+    ffmpeg_exe,
+    gain_to_db,
+    install_hint,
+    power_to_db,
+    require_package,
+)
 
 try:  # numpy only: scipy is imported where used, so the ffmpeg meter works without it
     import numpy as np
@@ -65,6 +73,7 @@ from mixing.decode import (  # noqa: E402
     decode_float_chunks,
     encode_float_chunks,
     refuse_dropping_streams,
+    resolve_encode_args,
 )
 from mixing.egress import Output, write_egress  # noqa: E402
 from mixing.resample import resample  # noqa: E402
@@ -150,7 +159,7 @@ def _as_2d(data: np.ndarray) -> np.ndarray:
 def _k_weighting_coefficients(fs: int):
     """``[(b, a), (b, a)]`` biquads of the BS.1770 K-weighting at rate ``fs``."""
     k = np.tan(np.pi * _SHELF["f0"] / fs)
-    vh = 10.0 ** (_SHELF["gain_db"] / 20.0)
+    vh = db_to_gain(_SHELF["gain_db"])
     vb = vh**_SHELF_VB_EXPONENT
     q = _SHELF["q"]
     a0 = 1.0 + k / q + k * k
@@ -169,7 +178,7 @@ def _k_weighting_coefficients(fs: int):
 
 
 def _lufs(mean_square: float) -> float:
-    return _LUFS_OFFSET + 10.0 * np.log10(mean_square) if mean_square > 0 else -np.inf
+    return _LUFS_OFFSET + power_to_db(mean_square) if mean_square > 0 else -np.inf
 
 
 def _k_weighted_energies(chunks: Iterable[np.ndarray], fs: int) -> Iterator[np.ndarray]:
@@ -294,7 +303,7 @@ def _array_chunks(data: np.ndarray, fs: int, chunk_s: float) -> Iterator[np.ndar
 def _gated(block_ms: np.ndarray, relative_gate_lu: float):
     """``(block_ms, block_lufs)`` surviving the absolute and relative gates."""
     with np.errstate(divide="ignore"):
-        block_lufs = _LUFS_OFFSET + 10.0 * np.log10(block_ms)  # -inf where silent
+        block_lufs = _LUFS_OFFSET + power_to_db(block_ms)  # -inf where silent
     absolute = block_lufs > ABSOLUTE_GATE_LUFS
     if not absolute.any():
         return block_ms[:0], block_lufs[:0]
@@ -364,8 +373,8 @@ def ebur128_lufs(data: np.ndarray, fs: int, *, ffmpeg: Optional[str] = None) -> 
 
     Needs at least one 400 ms block (shorter reads as silence), and ffmpeg
     assumes a channel layout beyond stereo. ``ffmpeg`` is the executable
-    (default :func:`mixing.util.ffmpeg_exe`, which prefers the pip-bundled
-    build; ``"ffmpeg"`` for the one on ``PATH``). As a meter:
+    (default :func:`mixing.util.ffmpeg_exe`, which prefers the ffmpeg on
+    ``PATH``, then the pip-bundled build). As a meter:
     ``meter=functools.partial(ebur128_lufs, ffmpeg="ffmpeg")``.
     """
     data = _as_2d(data)
@@ -472,11 +481,21 @@ TRUE_PEAK_METHODS: dict[str, _Interpolation] = {
     ),
     "long": _Interpolation(TRUE_PEAK_LONG_HALF_SAMPLES, TRUE_PEAK_LONG_KAISER_BETA),
 }
-DEFAULT_TRUE_PEAK_METHOD = "short"
+DEFAULT_TRUE_PEAK_METHOD = "long"
 
 
 def _interpolation(method: str) -> _Interpolation:
     """The :data:`TRUE_PEAK_METHODS` entry named ``method``."""
+    if method == "short":
+        import warnings
+
+        warnings.warn(
+            'true-peak method="short" is deprecated and will be removed in the next '
+            'release: it reads hard-clipped full-band material 0.2-1 dB low. "long" is '
+            "the default and costs the same (mixing#119).",
+            DeprecationWarning,
+            stacklevel=3,
+        )
     try:
         return TRUE_PEAK_METHODS[method]
     except (KeyError, TypeError):
@@ -498,11 +517,11 @@ def true_peak_envelope(
     ``oversampling`` defaults to 4x, raised for rates under 48 kHz so the
     oversampled rate is at least ``TRUE_PEAK_MIN_RATE``. ``method`` picks the
     interpolation (:data:`TRUE_PEAK_METHODS`), a windowed sinc convolved by
-    FFT. ``"short"`` (default) is 32 samples a side (``TRUE_PEAK_FILTER_*``):
+    FFT. ``"short"`` (deprecated, to be removed) is 32 samples a side (``TRUE_PEAK_FILTER_*``):
     content up to about 0.47 fs reads as an ideal sinc reconstruction would
     (on the same oversampled grid), content between there and Nyquist reads
     low: ~0.35 dB for noise up to Nyquist, 0.2-1 dB for hard-clipped full-band
-    material. ``"long"`` is 2048 samples a side (``TRUE_PEAK_LONG_*``), flat to
+    material. ``"long"`` (default) is 2048 samples a side (``TRUE_PEAK_LONG_*``), flat to
     0.497 fs: hard-clipped full-band material reads within ~0.05 dB, at about
     the cost of ``"short"``. The signal is taken as silent outside its span (as
     when played from silence), not looped. Chunked, with the filter's length of
@@ -547,7 +566,7 @@ def true_peak_db(
         return -np.inf
     envelope = true_peak_envelope(data, fs, oversampling=oversampling, method=method)
     peak = float(envelope.max())
-    return float(20.0 * np.log10(peak)) if peak > 0 else -np.inf
+    return float(gain_to_db(peak)) if peak > 0 else -np.inf
 
 
 # --- group leveling -------------------------------------------------------------
@@ -621,7 +640,7 @@ def group_lufs(
     joined (channels kept when all agree, else downmixed), looped up to
     ``min_measure_s`` when shorter, and measured with ``meter``. ``-inf`` for
     silence. ``fs`` is one rate, or one per segment (each segment is then
-    resampled, polyphase, to the highest).
+    resampled to the highest: polyphase, or numpy's FFT when scipy is absent).
     """
     if min_measure_s < BLOCK_S:
         raise ValueError(f"min_measure_s must be >= one gate block ({BLOCK_S} s)")
@@ -637,6 +656,7 @@ def level_group(
     meter: Meter = "numpy",
     max_gain_db: float = MAX_GAIN_DB,
     min_measure_s: float = MIN_MEASURE_S,
+    subject: str = "group",
 ) -> tuple[float, float]:
     """``(gain_db, measured_lufs)``: the one gain bringing a group to ``target_lufs``.
 
@@ -646,12 +666,14 @@ def level_group(
     looped to that length for the measurement. ``fs`` is one rate, or one per
     segment. Silence (at or below the -70 LUFS gate) gets gain 0. A gain above
     ``max_gain_db`` is capped, with a :class:`GainCappedWarning`, since it would
-    mostly amplify noise. Apply it with ``data * 10 ** (gain_db / 20)`` and
-    :func:`limit_peaks`.
+    mostly amplify noise; the warning names ``subject`` (in its message and as
+    ``.subject``), so a caller leveling many groups says which one was capped
+    (``subject=f"voice {name!r}"``) and can re-issue the message unchanged.
+    Apply the gain with ``data * 10 ** (gain_db / 20)`` and :func:`limit_peaks`.
     """
     measured = group_lufs(segments, fs, meter=meter, min_measure_s=min_measure_s)
     gain = _target_gain(
-        measured, target_lufs=target_lufs, max_gain_db=max_gain_db, subject="group"
+        measured, target_lufs=target_lufs, max_gain_db=max_gain_db, subject=subject
     )
     return gain, measured
 
@@ -684,6 +706,93 @@ def _target_gain(
         )
         gain = max_gain_db
     return float(gain)
+
+
+# --- attack / release ------------------------------------------------------------
+
+
+def _one_pole_coefficient(step_s: float, time_constant_s: float) -> float:
+    """The share of the way a one-pole follower moves per ``step_s``."""
+    if time_constant_s <= 0:
+        return 1.0  # instantaneous
+    return 1.0 - float(np.exp(-step_s / time_constant_s))
+
+
+def attack_release(
+    target: np.ndarray,
+    *,
+    step_s: float,
+    attack_s: float,
+    release_s: float,
+    initial: float = 0.0,
+) -> np.ndarray:
+    """``target`` (one value per ``step_s``, e.g. a gain in dB) smoothed by a
+    one-pole follower with separate time constants: ``attack_s`` while the
+    value falls (a gain being reduced), ``release_s`` while it rises. A time
+    constant of ``0`` follows at once. Starts from ``initial``.
+
+    The coefficient depends on the direction, so this is not a linear filter.
+    A target that holds its value for runs (an on/off gate, a ducking mask) is
+    smoothed in closed form, one numpy expression per run: within a run the
+    follower never crosses the target, so its coefficient is fixed and
+    ``y_k = t + (1 - a)**k · (y_0 - t)``. That makes it fast enough per SAMPLE
+    on gates (foley's weave mixes, reeleehq/foley#306). A target that changes
+    on most steps is looped over, which is right for frames (a millisecond or
+    more), not samples at 48 kHz. The one smoother behind
+    :func:`mixing.audio.duck_audio`, :func:`mixing.treatment.compress` and
+    foley's ``attack_release_envelope``.
+
+    >>> attack_release(np.array([-10.0, -10.0, 0.0]), step_s=1.0, attack_s=0.0, release_s=1.0)
+    array([-10.        , -10.        ,  -3.67879441])
+    >>> gate = np.repeat([1.0, 0.0, 1.0], 40)  # three runs: the closed form
+    >>> a, r = _one_pole_coefficient(0.01, 0.05), _one_pole_coefficient(0.01, 0.2)
+    >>> looped = _attack_release_loop(gate, a, r, 1.0)
+    >>> bool(np.allclose(attack_release(gate, step_s=0.01, attack_s=0.05, release_s=0.2, initial=1.0), looped, atol=1e-12))
+    True
+    """
+    attack = _one_pole_coefficient(step_s, attack_s)
+    release = _one_pole_coefficient(step_s, release_s)
+    t = np.asarray(target, dtype=np.float64)
+    starts = (
+        np.concatenate(([0], np.flatnonzero(t[1:] != t[:-1]) + 1))
+        if len(t)
+        else np.array([], int)
+    )
+    if len(starts) * RUNS_PER_STEP_FOR_CLOSED_FORM > len(t):
+        return _attack_release_loop(t, attack, release, initial)
+    return _attack_release_runs(t, starts, attack, release, initial)
+
+
+#: The closed form runs when the target has at most one run per this many steps;
+#: below that, a numpy call per run costs more than the plain loop.
+RUNS_PER_STEP_FOR_CLOSED_FORM: int = 8
+
+
+def _attack_release_loop(
+    t: np.ndarray, attack: float, release: float, initial: float
+) -> np.ndarray:
+    """:func:`attack_release` one step at a time (coefficients, not time constants)."""
+    out = np.empty(len(t), dtype=np.float64)
+    value = float(initial)
+    for i, ti in enumerate(t):
+        value += (ti - value) * (attack if ti < value else release)
+        out[i] = value
+    return out
+
+
+def _attack_release_runs(
+    t: np.ndarray, starts: np.ndarray, attack: float, release: float, initial: float
+) -> np.ndarray:
+    """:func:`attack_release` in closed form per run of equal targets (``starts``:
+    each run's first index)."""
+    out = np.empty(len(t), dtype=np.float64)
+    value = float(initial)
+    for a, b in zip(starts, np.append(starts[1:], len(t))):
+        level = t[a]
+        keep = 1.0 - (attack if level < value else release)  # the share left each step
+        out[a:b] = level + np.power(keep, np.arange(1, b - a + 1)) * (value - level)
+        value = float(out[b - 1])
+    return out
 
 
 # --- limiter --------------------------------------------------------------------
@@ -743,7 +852,7 @@ def limit_peaks(
     ceiling holds to the grid: limited to -1 dBTP, bright material (noise up
     to 0.45 fs) measures about -0.8 dBTP on a fine (32x) grid at 4x, -0.97
     at 8x, -0.99 at 16x, at roughly 1x / 2x / 4x the cost. Content between
-    0.47 fs and Nyquist reads low whatever the factor with the default
+    0.47 fs and Nyquist reads low whatever the factor with
     ``method="short"`` (see :func:`true_peak_envelope`): limited to -1 dBTP,
     hard-clipped full-band material measures -0.2 to -0.7 dBTP, so set the
     ceiling ~1 dB under the target. ``method="long"`` (with ``true_peak=True``
@@ -950,7 +1059,7 @@ def level_file(
     method: Optional[str] = None,
     oversampling: Optional[int] = None,
     window_s: Optional[float] = None,
-    encode_args: Sequence[str] = (),
+    encode_args: Optional[Sequence[str]] = None,
     chunk_s: float = DECODE_CHUNK_S,
     ffmpeg: Optional[str] = None,
     timeout: Optional[float] = None,
@@ -963,8 +1072,9 @@ def level_file(
     memory is bounded by the chunk and the limiter's block, not the track.
     ``timeout`` bounds each ffmpeg run (see :mod:`mixing.decode`): two
     decodes and an encode, one more decode to meter the output (unless
-    ``meter_output=False``) and one streams check in place, so the whole call
-    is bounded by at most five times it.
+    ``meter_output=False``), one streams check in place and one probe of
+    ``src``'s format (with the default ``encode_args``), so the whole call is
+    bounded by at most six times it.
 
     1. :func:`stream_loudness` measures it; the gain is the one that brings it
        to ``target_lufs`` (as :func:`level_group`'s: 0 for silence, capped at
@@ -974,8 +1084,12 @@ def level_file(
        :func:`stream_limit_peaks` holds ``ceiling_db`` (dBTP with
        ``true_peak``, else dBFS; ``method``, ``oversampling`` and the
        lookahead ``window_s``, in seconds, are its), and
-       :func:`mixing.decode.encode_float_chunks` writes it (``encode_args``
-       are extra ffmpeg output options, such as ``("-c:a", "pcm_s24le")``).
+       :func:`mixing.decode.encode_float_chunks` writes it. ``encode_args``
+       are extra ffmpeg output options, such as ``("-c:a", "pcm_s24le")``;
+       ``None`` (default) keeps ``src``'s lossless codec when writing its own
+       format (:func:`mixing.decode.same_lossless_args`: a 24-bit or float WAV
+       stays so, an ALAC ``.m4a`` stays ALAC), ``()`` is ffmpeg's default
+       encoder (16-bit for ``.wav``, AAC for ``.m4a``).
 
     The written file is then metered back (``output_lufs``): it reads below
     the target when the limiter took a lot off. That is a third decode;
@@ -1008,7 +1122,7 @@ def level_file(
         raise ValueError(f"target_lufs must be a finite LUFS value, got {target_lufs}")
     if window_s is not None and not 0 < window_s < np.inf:
         raise ValueError(f"window_s is in seconds, > 0; got {window_s}")
-    ceiling = 10.0 ** (ceiling_db / 20.0)
+    ceiling = db_to_gain(ceiling_db)
     limits = dict(true_peak=true_peak, oversampling=oversampling, method=method)
     # the settings are checked before the first pass (any rate does for that)
     _limiter(ceiling=ceiling, window=None, fs=sample_rate or 1, **limits)
@@ -1026,12 +1140,15 @@ def level_file(
     gain_db = _target_gain(
         measured, target_lufs=target_lufs, max_gain_db=max_gain_db, subject=src.name
     )
-    scale = 10.0 ** (gain_db / 20.0)
+    scale = db_to_gain(gain_db)
     output_lufs = None
 
     def write(path: Path) -> None:
         nonlocal output_lufs
         refuse_dropping_streams(src, path, ffmpeg=ffmpeg, timeout=timeout)
+        args = resolve_encode_args(
+            encode_args, src, path, ffmpeg=ffmpeg, timeout=timeout
+        )
         rate, chunks = decode()
         window = None if window_s is None else max(1, round(window_s * rate))
         with closing(chunks):
@@ -1043,7 +1160,7 @@ def level_file(
                 **limits,
             )
             encode_float_chunks(
-                leveled, rate, path, args=encode_args, ffmpeg=ffmpeg, timeout=timeout
+                leveled, rate, path, args=args, ffmpeg=ffmpeg, timeout=timeout
             )
         if meter_output:
             output_lufs = file_loudness(

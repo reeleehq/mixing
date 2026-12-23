@@ -408,10 +408,12 @@ class Timeline:
 
     @property
     def total_frames(self) -> int:
+        """Total number of frames on the timeline."""
         return self.frame_bounds[-1]
 
     @property
     def total_samples(self) -> int:
+        """Total number of audio samples on the timeline."""
         return self.sample_bounds[-1]
 
 
@@ -720,7 +722,9 @@ def _probe(path) -> SourceInfo:
         width=found.width,
         height=found.height,
         fps=found.fps,
-        frames=found.frames,
+        # the timeline runs at fps: a variable-rate picture is resampled to it
+        # by time, so its count is the duration's at fps, not the frames held
+        frames=found.frames_at(found.fps) if found.variable_rate else found.frames,
         sample_rate=found.sample_rate,
         channels=found.channels,
         video_start=found.video_start,

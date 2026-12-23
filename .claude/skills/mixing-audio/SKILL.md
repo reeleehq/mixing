@@ -117,6 +117,10 @@ loop_audio("waves.wav", 240.0, crossfade_s=1.0, output="bed.wav")  # -> Path
 
 # duck a bed under dialogue (sidechain ducking, NOT a constant gain):
 quiet_bed = duck_audio("bed.wav", "dialogue.wav", duck_db=-12)  # -> Audio
+# phone footage: threshold above the sidechain's own floor, depth chosen so the voice sits 12 LU over the bed
+duck_audio(
+    "bed.wav", "voice.wav", threshold_db="auto", target_lu_diff=12, max_duck_db=24
+)
 
 # extract a clip (audio_src=None pulls a path from the clipboard):
 save_audio_clip("song.mp3", 10, 30, output="clip.mp3", format="mp3")
@@ -512,7 +516,7 @@ pip install 'mixing[voxy]'                        # voxy_htdemucs_ft: Demucs out
 - `audio`: an `Audio`, a path, an `AudioSamples` view, or an array `(n,)` / `(n, ch)` with `sr=` (float in [-1, 1], or signed-integer PCM, scaled by full scale and given back in its dtype). Results come back in the input's kind; `output=` follows the egress protocol, and `**save_kwargs` reach `Audio.save` for array results too.
 - `separator=`: `"mossformer2_se_48k"` (default; MossFormer2-SE-48K speech enhancer *inverted*: mixture minus the speech estimate, always split with a Wiener mask, so a bad estimate can never make the music louder than the mixture; keeps singing; Apache-2.0), `"htdemucs"` (Demucs' `vocals` stem as speech; **instrumental beds only**, it removes singing too; MIT), `"voxy_htdemucs_ft"` (the same job run out of process in voxy's own environment, so this process imports no torch; `voxy_separator(shifts=2, ...)` passes voxy's options), a `SeparationStrategy`, or any callable `(samples (n, ch), sr) -> (speech, music)` (this is how to plug in Bandit-v2 or another DnR model; wrap it in `SeparationStrategy(..., mono=True, sample_rate=...)` to get per-channel runs and resampling).
 - `SEPARATORS` is the registry; every entry has `license` and `commercial_ok` (filter: `{k: s for k, s in SEPARATORS.items() if s.commercial_ok}`). CC BY-NC checkpoints are deliberately not registered.
-- A mono-only strategy runs per channel (radio music is wide, the talk centred: this matters). **A strategy at a lower rate than the input passes the band above its Nyquist to the "music" untouched, talk included** (sibilants above 8 kHz stay in with a 16 kHz enhancer). `invert_enhancer(enhance)` turns any speech enhancer into a separator.
+- A mono-only strategy runs per channel (radio music is wide, the talk centred: this matters). **A strategy at a lower rate than the input passes the band above its Nyquist to the "music" untouched, talk included** (sibilants above 8 kHz stay in with a 16 kHz enhancer). What resampling to and from the model's rate weakens where the model did hear it is split between the stems like them and the stems' resampling images above the model's Nyquist are dropped, so `speech + music == x` whenever the model's own stems sum to its input (a model that drops a stem, e.g. DnR's effects, still drops it); the split line is sharp to about one STFT bin. `invert_enhancer(enhance)` turns any speech enhancer into a separator.
 - Long spans work: the adapter trims clearvoice's padded output for inputs over 20 s, and pads the input when clearvoice would otherwise leave the last 0.5 s undecoded.
 - Evidence (#63): on real talk over singing, DnR-trained separators reach +9.7 dB SI-SDR, inverted MossFormer2-SE +7.3, vocal/instrumental separators (htdemucs) -3.7; over an instrumental, +3.8 / +0.8 / +5.4. On the synthetic slow-test clip (formant voice at 0 dB over a stereo instrumental, CPU, numpy 2): MossFormer2 +0.1 -> +5.1 dB, htdemucs +0.1 -> +10.2 dB.
 
@@ -555,7 +559,7 @@ r = level_file(
 )  # output_lufs < target: the limiter took loudness off
 ```
 
-The output is audio only (in place over a video is refused). `sample_rate` resamples while decoding, so the ceiling holds at the rate written. Silence gets no gain; a gain above `max_gain_db` (24 dB) is capped with a warning. `meter_output=False` skips metering the written file back (`output_lufs` is then `None`; one decode fewer, for a caller that discards it). `true_peak=False` limits sample peaks; `encode_args=("-c:a", "pcm_s24le")` picks the codec. The pieces are public: `stream_loudness`, `stream_limit_peaks` (the limiter over chunks), `mixing.decode.decode_float_chunks` / `encode_float_chunks`.
+The output is audio only (in place over a video is refused). `sample_rate` resamples while decoding, so the ceiling holds at the rate written. Silence gets no gain; a gain above `max_gain_db` (24 dB) is capped with a warning. `meter_output=False` skips metering the written file back (`output_lufs` is then `None`; one decode fewer, for a caller that discards it). `true_peak=False` limits sample peaks; `encode_args=("-c:a", "pcm_s24le")` picks the codec; the default (`None`) keeps the source's lossless codec when writing its own format (a 24-bit or float WAV stays so, an ALAC `.m4a` stays ALAC), `encode_args=()` is ffmpeg's default (16-bit for `.wav`, AAC for `.m4a`). The pieces are public: `stream_loudness`, `stream_limit_peaks` (the limiter over chunks), `mixing.decode.decode_float_chunks` / `encode_float_chunks`.
 
 ## A program heard through a device (radio, TV, PA, phone)
 
@@ -573,7 +577,7 @@ treat = resolve_treatment(
 )  # a host's treatment= seam: name, preset, callable, None (dry)
 ```
 
-The stages are public on their own: `band_pass(x, fs, low_hz=, high_hz=)`, `compress(x, fs, threshold_db=, ratio=, makeup_db=)` (channels linked by mean power). The presets' compressor numbers were set by ear, not calibrated.
+The stages are public on their own: `band_pass(x, fs, low_hz=, high_hz=)`, `compress(x, fs, threshold_db=, ratio=, makeup_db=, attack_s=0, release_s=0)` (channels linked by mean power; a device's fast attack and slow release, e.g. `attack_s=0.005, release_s=0.15`, pumps less on speech over a crowd; also fields on `TreatmentPreset`, via `dataclasses.replace`). The presets' compressor numbers were set by ear, not calibrated, and they keep `attack_s=release_s=0` (unchanged sound) until someone listens.
 
 ## Bleep words (radio edit)
 
@@ -598,6 +602,24 @@ bleep(
 
 Each span is widened while the voice stays within `widen_floor_db` (-24 dB) of the word's peak, so a held sung word's tail is covered, but never past `max_end` (the next word's onset; without it the widening swallows the next word in connected singing). Widening measures the input, so it needs a vocal stem: on a whole mix the music never drops 24 dB and every span widens by the full `widen_max_s`, hence `widen_floor_db=None` there. The beep is levelled from the voice the mute removed (with a separator, its speech estimate). `widen_floor_db=None` keeps the spans as given; `beep_db`, `tone_hz`, `fade_s` tune the beep. Whisper word times are off by up to ~0.3 s on sung vocals; MMS forced alignment of the phrase gives usable bounds.
 
+## Code-switched audio: per-language utterances and pairs
+
+Whole-file ASR fails on a recording that alternates languages (Whisper keeps one, drops the other). `mixing.audio.code_switch` splits at silences, identifies each utterance's language and transcribes it in that language, then pairs on the language that is identified reliably.
+
+```python
+from mixing.audio.code_switch import language_utterances, language_runs, anchored_pairs
+
+utts = language_utterances(
+    "lesson.m4a", languages=("fr", "zh")
+)  # Utterance(start, end, probs, text)
+runs = language_runs(utts)  # Segments labelled "fr"/"zh"; junk dropped
+pairs = anchored_pairs(
+    utts, anchor="fr"
+)  # LanguagePair(anchor, other); anchor=None for leftover speech
+```
+
+Seams: `language_id=(samples, sr) -> {lang: p}` (default `whisper_language_id()`) and `transcribe=(samples, sr, lang) -> text` (default `whisper_transcriber()`, the same mlx Whisper model, or `scribed_transcriber()` without mlx); utterances reach them mono at 16 kHz, and the language codes must be the id's own (`zh`, not `zh-cn`). Labels use the id's raw probabilities: a language is decided at p >= 0.5, or when every other is <= 0.1; ambiguous utterances join their run. In `anchored_pairs`, `anchor_junk=is_junk` keeps hallucinated text from becoming an anchor, while `other_junk` (off by default) would drop speech a hallucinated transcript does not prove absent. Speech after the last anchor comes back as `LanguagePair(None, other)`. The steps after the first are pure, so store the utterances and re-tune `language_runs` / `anchored_pairs` without re-running models. `order="anchor-then-other"` when the reliable language comes first. Fine silence splitting (`min_silence_s=0.35`, `-40 dB`) is what separates a phrase from its translation; a speaker who alternates word by word lands both languages in one utterance.
+
 ## Replace one span of a take (re-render a line)
 
 `mixing.splice` cuts a span out of a take and puts new audio in, each join faded (8 ms) so there is no click and no surviving tail; outside the fades every sample is copied exactly. Needs numpy (and an ffmpeg for files), not the media stack.
@@ -615,6 +637,8 @@ replace_span_file(
 ```
 
 Cut inside the pauses around the line (mid-pause between turns), not on the aligner's word edges, and let the new line bring its own room tone. Run it on a lossless master and encode the deliverable from the result, so unedited lines never degrade. A file insert is resampled to the take's rate; a mono insert goes into every channel.
+
+`insert_window=(k0, k1)` (seconds on the insert's own timeline) splices only that window of the insert, and the window may reach outside it: silence fills the part outside, so a line can bring the lead-in or decay of a pause it does not have (`mixing.splice.insert_window` is the array form). To re-encode in an ElevenLabs `output_format`, pass `encode_args=mixing.dubbing.output_format_encode_args("mp3_44100_128")`.
 
 ## Speaker turns: loudness, voice diagnosis, pitch
 

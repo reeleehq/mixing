@@ -141,6 +141,52 @@ def _array_input(array: np.ndarray, sr: Optional[int]) -> FloatInput:
     return FloatInput(x, int(sr), restore, audio, DEFAULT_STEM)
 
 
+def _as_float(data: np.ndarray) -> np.ndarray:
+    """Samples as float64 in [-1, 1]: integer PCM is divided by its full scale
+    (unsigned PCM is offset-binary, so it is centred first); floats pass through."""
+    if np.issubdtype(data.dtype, np.integer):
+        bits = np.iinfo(data.dtype).bits
+        full_scale = float(1 << (bits - 1))
+        centred = data.astype(np.float64)
+        if np.issubdtype(data.dtype, np.unsignedinteger):
+            centred -= full_scale
+        return centred / full_scale
+    return np.asarray(data, dtype=np.float64)
+
+
+def mono_at(audio, *, sr: Optional[int] = None, target: int) -> np.ndarray:
+    """``audio`` (path, Audio, pydub segment, or array + ``sr``) as mono float samples in
+    [-1, 1] at ``target`` Hz, **anti-aliased** (polyphase; pydub's ``set_frame_rate``
+    is linear interpolation with no low-pass, which folds the band above the new
+    Nyquist back over it). The one loader behind fingerprinting, beats and
+    segmentation (#127); an array needs its rate (``sr=``), anything else carries its own."""
+    if isinstance(audio, np.ndarray):
+        if sr is None:
+            raise ValueError("an array needs its sample rate: pass sr=")
+        data = _as_float(audio)
+        if data.ndim > 2:
+            raise ValueError(
+                f"expected (n,) or (n, channels) samples, got {data.shape}"
+            )
+        mono = data.mean(axis=1) if data.ndim == 2 else data
+        return resample(mono, int(sr), target)
+    if sr is not None:
+        raise ValueError("sr= is only for arrays; files and Audio carry their own rate")
+    if hasattr(audio, "_get_segment"):  # mixing.audio.Audio (incl. a slice of one)
+        segment = audio._get_segment()
+    elif isinstance(audio, (str, Path)):
+        segment = require_package("pydub").AudioSegment.from_file(str(audio))
+    elif hasattr(audio, "get_array_of_samples"):  # a pydub AudioSegment
+        segment = audio
+    else:
+        raise TypeError(
+            f"unsupported audio {type(audio).__name__}: pass a path, an Audio, "
+            "an AudioSegment, or an array with sr="
+        )
+    mono = segment_samples(segment).mean(axis=1)
+    return resample(mono, segment.frame_rate, target)
+
+
 def float_input(audio: AudioLike, sr: Optional[int] = None) -> FloatInput:
     """``audio`` (Audio, path, AudioSamples, pydub segment, or array + ``sr``) as
     float samples ``(n, channels)``, with the way back to its kind.

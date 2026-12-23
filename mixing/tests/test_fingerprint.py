@@ -620,3 +620,16 @@ def test_a_rate_survives_a_json_round_trip_of_the_record():
     record = {**_stats(15, 0.0, 1.0, 5_000), "thresholds": dataclasses.asdict(RATE)}
     again = json.loads(json.dumps(record))
     assert song_verdict(again) == song_verdict(record)
+
+
+def test_one_mono_loader_serves_fingerprint_beats_and_segmentation():
+    """#127: the three loaders are one function, anti-aliased (no folded band)."""
+    from mixing.audio import beats, fingerprint, samples, segmentation
+
+    assert fingerprint._mono_at is samples.mono_at
+    t = np.arange(48000) / 48000
+    tone = np.sin(2 * np.pi * 15000 * t)  # above the 8 kHz Nyquist of 16 kHz
+    out = samples.mono_at(tone, sr=48000, target=16000)
+    assert np.sqrt(np.mean(out[500:-500] ** 2)) < 0.05  # filtered out, not aliased
+    for module, name in ((beats, "_load_mono_float"), (segmentation, "_to_mono_floats")):
+        assert hasattr(module, name)

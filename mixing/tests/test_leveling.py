@@ -647,3 +647,25 @@ def test_audio_true_peak_passes_the_method_through():
     long = true_peak_db(audio, method="long")
     assert long == array_true_peak_db(samples, fs, method="long")
     assert long > true_peak_db(audio, method="short") + 0.2
+
+
+def test_float_filter_stages_run_without_a_pcm_round_trip():
+    """#177: a FloatFilter in chains=/compressor= sees float samples (and the
+    rate when asked), and a boost past full scale is not saturated by it."""
+    from mixing.audio import float_filter
+
+    seen = []
+
+    def boost(x, fs):
+        seen.append((x.dtype, x.ndim, fs))
+        return x * 4.0  # past 0 dBFS: an integer round trip would clip it
+
+    out = level_turns(
+        Audio(_voice(4, 0.2)),
+        [("a", 1.0, 3.0)],
+        chains={"a": float_filter(boost, with_rate=True)},
+        compressor=float_filter(lambda x: x),
+        ceiling_db=None,
+    )
+    assert seen and seen[0][0] == np.float64 and seen[0][1] == 2
+    assert out.duration == pytest.approx(4.0, abs=0.05)

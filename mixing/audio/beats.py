@@ -2,7 +2,7 @@
 
 A small, permissively-licensed (librosa, ISC) audio-analysis primitive that any consumer
 can reuse to answer "where are the beats and where is the rhythmic energy in this audio".
-Its first customer is muvid's footage-scoring layer (thorwhalen/muvid#13), which computes a
+Its first customer is muvid's footage-scoring layer (reeleehq/muvid#13), which computes a
 :func:`beat_grid` **once on the clean master song** and maps every clip onto it via the
 clip's known offset — but nothing here is footage-specific.
 
@@ -32,7 +32,7 @@ import numpy as np
 
 from ..util import require_package
 from .audio_util import AudioSource, _normalize_audio_source
-from .samples import segment_samples
+from .samples import mono_at, segment_samples
 
 #: Default analysis sample rate. 22.05 kHz is librosa's default and ample for beat/onset.
 DEFAULT_SAMPLE_RATE = 22050
@@ -79,8 +79,7 @@ class BeatGrid:
 def _load_mono_float(source: AudioSource, sample_rate: int) -> np.ndarray:
     """Load any :data:`AudioSource` as a mono float array in ~[-1, 1] at ``sample_rate``."""
     seg = _normalize_audio_source(source, target_type="AudioSegment")
-    seg = seg.set_channels(1).set_frame_rate(sample_rate)
-    return segment_samples(seg)[:, 0]
+    return mono_at(seg, target=sample_rate)
 
 
 #: A beat backend: ``(y, sample_rate, hop_length, start_bpm, audio) -> (beats, downbeats,

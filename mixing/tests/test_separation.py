@@ -292,6 +292,145 @@ def test_the_high_band_goes_to_the_music_even_when_it_is_talk():
     assert np.allclose(music[inner], sibilance[inner], atol=1e-3)
 
 
+@pytest.mark.parametrize("sr", [8000, 16000, 22050, 48000])
+def test_stems_sum_to_the_input_whatever_the_rates(sr):
+    """#185: the round trip's residual goes to the music below and above the
+    model's rate, so a model whose stems sum to its input keeps the sum."""
+    x = np.random.default_rng(1).standard_normal((sr, 2)) * 0.3  # white: worst case
+
+    def clip_split(a, r):  # nonlinear, but speech + music == a exactly
+        speech = np.clip(a, -0.1, 0.1)
+        return speech, a - speech
+
+    strategy = SeparationStrategy("clip", clip_split, sample_rate=44100)
+    speech, music = separate_speech(x, separator=strategy, sr=sr)
+    np.testing.assert_allclose(speech + music, x, rtol=0, atol=1e-9)
+
+
+@pytest.mark.parametrize(
+    "sr, native, tone_hz",
+    [
+        (16000, 44100, 7600),  # up: on the input's own Nyquist slope
+        (16000, 44100, 7990),  # up: within a bin of the input's Nyquist
+        (22050, 48000, 10600),
+        (48000, 16000, 7600),  # down: on the model's Nyquist slope
+    ],
+)
+def test_what_resampling_weakened_goes_back_to_the_stem_it_came_from(
+    sr, native, tone_hz
+):
+    """#185 review: the residual near a Nyquist slope is split like the stems,
+    so an all-speech model puts no sibilant into the music."""
+    talk = 0.1 * np.sin(2 * np.pi * tone_hz * np.arange(sr) / sr)[:, None]
+    all_speech = SeparationStrategy("s", lambda a, r: (a, 0 * a), sample_rate=native)
+    speech, music = separate_speech(talk, separator=all_speech, sr=sr)
+    np.testing.assert_allclose(speech + music, talk, rtol=0, atol=1e-9)
+    # The interior: the tone's abrupt onset and end splatter above the lower
+    # Nyquist, a band the model never heard, which rightly goes to the music.
+    inner = slice(sr // 10, -sr // 10)
+    leak_db = 10 * np.log10(np.mean(music[inner] ** 2) / np.mean(talk[inner] ** 2))
+    assert leak_db < -60
+
+
+@pytest.mark.parametrize("heard_hz", [4000, 6000, 7600])
+def test_never_heard_content_at_an_image_frequency_reaches_the_music(heard_hz):
+    """#185 review round 2: a 16 kHz model on 48 kHz audio hears ``heard_hz``;
+    resampling its stem up mirrors it at ``16000 - heard_hz``. A tone there the
+    model never heard must reach the music, not be split like the image."""
+    sr, native = 48000, 16000
+    t = np.arange(sr) / sr
+    heard = 0.3 * np.sin(2 * np.pi * heard_hz * t)[:, None]
+    unheard = 0.03 * np.sin(2 * np.pi * (native - heard_hz) * t)[:, None]
+    all_speech = SeparationStrategy("s", lambda a, r: (a, 0 * a), sample_rate=native)
+    speech, music = separate_speech(heard + unheard, separator=all_speech, sr=sr)
+    inner = slice(sr // 10, -sr // 10)
+    err_db = 10 * np.log10(
+        np.mean((music - unheard)[inner] ** 2) / np.mean(unheard[inner] ** 2)
+    )
+    assert err_db < -40
+
+
+@pytest.mark.parametrize("sr", [16000, 48000])
+def test_a_stem_the_model_leaves_out_stays_out_at_any_rate(sr):
+    """#185 review round 3: a non-additive model (a DnR model whose effects stem
+    is dropped) keeps its choice when the input rate differs from its own; only
+    what the resampling round trip lost is put back."""
+    x = np.random.default_rng(2).standard_normal((sr, 1)) * 0.1
+    scaled = SeparationStrategy("s", lambda a, r: (0.5 * a, 0.2 * a), sample_rate=44100)
+    speech, music = separate_speech(x, separator=scaled, sr=sr)
+    inner = slice(sr // 10, -sr // 10)
+    gain = lambda y: np.sqrt(np.mean(y[inner] ** 2) / np.mean(x[inner] ** 2))
+    band = min(sr, 44100) / sr  # the share of white noise's power the model heard
+    assert gain(speech) == pytest.approx(0.5 * np.sqrt(band), rel=0.05)
+    assert gain(speech + music) < 0.95  # the 30 % it dropped is not put back
+
+
+def _whole_signal_split(x, speech, music, lost, sr, *, heard_hz):
+    """``_split_round_trip`` as it was before #203: whole-signal STFTs. The
+    reference the block-wise walk must reproduce."""
+    from mixing.audio.separation import _power_share, _stft_pair
+
+    n, ch = x.shape
+    spec, inverse, freqs = _stft_pair(sr, n)
+    heard = (freqs < (np.inf if heard_hz is None else heard_hz))[:, None]
+    out_s, out_m = np.empty_like(x), np.empty_like(x)
+    for c in range(ch):
+        S, M, R = (spec(a[:, c]) for a in (speech, music, lost))
+        share = _power_share(S, M)
+        S_out = np.where(heard, S + share * R, 0)
+        M_out = M + (1 - share) * R
+        if heard_hz is not None:
+            M_out = np.where(heard, M_out, spec(x[:, c]))
+        out_s[:, c], out_m[:, c] = inverse(S_out)[:n], inverse(M_out)[:n]
+    return out_s, out_m
+
+
+@pytest.mark.parametrize("heard_hz", [None, 8000])
+@pytest.mark.parametrize("n", [2048, 2049, 4100, 48000 + 37])
+@pytest.mark.parametrize("block_frames", [1, 3, 256])
+def test_blockwise_round_trip_equals_the_whole_signal_one(heard_hz, n, block_frames):
+    """#203: walking the STFT in blocks of frames changes the memory, not the
+    output (within 1e-9), at any block size and length, heard band or not."""
+    from mixing.audio.separation import _split_round_trip
+
+    sr = 48000
+    rng = np.random.default_rng(n)
+    x, speech, music, lost = (rng.standard_normal((n, 2)) * 0.1 for _ in range(4))
+    want = _whole_signal_split(x, speech, music, lost, sr, heard_hz=heard_hz)
+    got = _split_round_trip(
+        x, speech, music, lost, sr, heard_hz=heard_hz, block_frames=block_frames
+    )
+    for g, w in zip(got, want):
+        np.testing.assert_allclose(g, w, rtol=0, atol=1e-9)
+
+
+def test_blockwise_round_trip_holds_a_block_not_a_signal():
+    """#203: what the round trip holds grows with the input by a handful of
+    real channels (its two stems, two overlap-add buffers, the window
+    normaliser), not by whole complex spectra (~six per channel before)."""
+    import tracemalloc
+
+    from mixing.audio.separation import _split_round_trip
+
+    sr = 48000
+    rng = np.random.default_rng(0)
+
+    def peak(seconds):
+        n = sr * seconds
+        x, speech, music, lost = (rng.standard_normal((n, 1)) * 0.1 for _ in range(4))
+        tracemalloc.start()
+        try:
+            _split_round_trip(x, speech, music, lost, sr, heard_hz=8000)
+            return tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+    peak(1)  # imports out of the measure
+    per_channel_second = sr * 8
+    growth = (peak(40) - peak(10)) / (30 * per_channel_second)
+    assert growth < 7  # in real channels; whole spectra made it ~14
+
+
 def test_resampling_up_to_a_higher_rate_strategy():
     rec = _Recorder(music=lambda a: a)
     strategy = SeparationStrategy("rec", rec, sample_rate=48000)
@@ -432,7 +571,7 @@ def test_require_package_hints_the_separation_extras(monkeypatch, module, hint):
     from mixing.util import require_package
 
     def deny(name, *a, **k):
-        raise ImportError(name)
+        raise ModuleNotFoundError(f"No module named {name!r}", name=name)
 
     monkeypatch.setattr(importlib, "import_module", deny)
     with pytest.raises(ImportError, match=hint.replace("[", r"\[").replace("]", r"\]")):
@@ -749,3 +888,17 @@ def test_a_voxy_run_imports_no_torch_here():
         hidden=(),
     )
     assert out["torch"] is False
+
+
+def test_a_one_sample_input_keeps_speech_plus_music_equal_to_x():
+    """istft of a 1-sample STFT is empty; the round trip must not zero the stems
+    (reeleehq/mixing#216)."""
+    import numpy as np
+
+    from mixing.audio.separation import SeparationStrategy, separate_speech
+
+    halves = SeparationStrategy("s", lambda a, r: (0.5 * a, 0.5 * a), sample_rate=16000)
+    x = np.array([[0.0822, -0.05]])
+    speech, music = separate_speech(x, separator=halves, sr=48000)
+    assert np.allclose(speech + music, x)
+    assert np.abs(speech).sum() > 0

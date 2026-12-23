@@ -6,10 +6,11 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mixing"
-version = "0.0.114"
+version = "0.0.149"
 description = "Tools for video and audio editing"
 readme = "README.md"
 requires-python = ">=3.10"
+license = "Apache-2.0"
 keywords = []
 authors = [
     { name = "Thor Whalen" },
@@ -20,14 +21,14 @@ dependencies = [
     # moviepy / opencv / scipy / pydub / burns live in the ``media`` extra.
     "config2py",
     "dol",
+    # i2.optional (require_package's absent-vs-broken rule) first shipped in 0.1.92
+    "i2>=0.1.92",
     "xdol",
 ]
 
-[project.license]
-text = "MIT"
 
 [project.urls]
-Homepage = "https://github.com/thorwhalen/mixing"
+Homepage = "https://github.com/reeleehq/mixing"
 
 [project.optional-dependencies]
 # The media backends: everything mixing.audio and mixing.video import.

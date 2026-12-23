@@ -4,12 +4,60 @@ from typing import Literal, Optional
 import importlib
 import importlib.util
 import logging
+import os
 import shutil
 
 logger = logging.getLogger(__name__)
 
 TimeUnit = Literal["seconds", "frames", "milliseconds"]
 AudioTimeUnit = Literal["seconds", "samples", "milliseconds"]
+
+
+# --- decibels ---------------------------------------------------------------
+# Amplitude (a gain, a peak, an RMS) is 20 log10; power (a mean square, an
+# energy ratio) is 10 log10. Each call site names which it means, and the
+# arithmetic lives here once. Exponentials work on floats and numpy arrays
+# alike; the logs import numpy on first call (``mixing.util`` stays pure).
+
+
+def db_to_gain(db):
+    """Amplitude gain of ``db`` decibels: ``10 ** (db / 20)``.
+
+    >>> db_to_gain(-6.0)  # doctest: +ELLIPSIS
+    0.501...
+    """
+    return 10.0 ** (db / 20.0)
+
+
+def gain_to_db(gain):
+    """Decibels of an amplitude ``gain`` (or peak, RMS): ``20 log10(gain)``.
+
+    >>> float(gain_to_db(10.0))
+    20.0
+    """
+    import numpy as np
+
+    return 20.0 * np.log10(gain)
+
+
+def db_to_power(db):
+    """Power ratio of ``db`` decibels: ``10 ** (db / 10)``.
+
+    >>> db_to_power(20.0)
+    100.0
+    """
+    return 10.0 ** (db / 10.0)
+
+
+def power_to_db(power):
+    """Decibels of a power ratio (a mean square, an energy share): ``10 log10``.
+
+    >>> float(power_to_db(100.0))
+    20.0
+    """
+    import numpy as np
+
+    return 10.0 * np.log10(power)
 
 
 def has_ffmpeg() -> bool:
@@ -27,37 +75,49 @@ def has_ffmpeg() -> bool:
     return shutil.which("ffmpeg") is not None
 
 
-def ffmpeg_exe() -> str:
-    """Resolve an ffmpeg executable, preferring the pip-bundled binary.
+#: Environment variable naming the ffmpeg :func:`ffmpeg_exe` returns, before any lookup.
+FFMPEG_ENV_VAR = "MIXING_FFMPEG"
 
-    Resolution order is ``imageio-ffmpeg`` (which itself honors the
-    ``IMAGEIO_FFMPEG_EXE`` env var, then its bundled static binary, then the
-    system ``PATH``) and finally a bare ``PATH`` lookup. This is what lets
-    subprocess-ffmpeg features work on a machine where only ``pip install``
-    ran — ``imageio-ffmpeg`` is a moviepy dependency, so it is present
-    wherever mixing's video stack is.
+
+def ffmpeg_exe() -> str:
+    """Resolve an ffmpeg executable: ``$MIXING_FFMPEG``, else the one on ``PATH``,
+    else the pip-bundled build.
+
+    ``PATH`` comes before the bundled binary so that ffmpeg and ffprobe, which
+    :mod:`mixing.probe` pairs, come from one install wherever a system ffmpeg
+    exists (the bundled build ships no ffprobe, and builds disagree on codec
+    priming and on some containers, #136, #145). The fallback is
+    ``imageio-ffmpeg`` (which itself honors ``IMAGEIO_FFMPEG_EXE``), a moviepy
+    dependency and so present wherever mixing's video stack is: this is what lets
+    subprocess-ffmpeg features work on a machine where only ``pip install`` ran.
 
     Raises:
         RuntimeError: when no ffmpeg executable can be found, naming both
-            remedies (installing ``imageio-ffmpeg`` or a system ffmpeg).
+            remedies (installing a system ffmpeg or ``imageio-ffmpeg``).
 
     >>> isinstance(ffmpeg_exe(), str)  # doctest: +SKIP
     True
     """
+    named = os.environ.get(FFMPEG_ENV_VAR)
+    if named:
+        return named
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
     try:
         import imageio_ffmpeg
 
         return imageio_ffmpeg.get_ffmpeg_exe()
     except Exception:
-        exe = shutil.which("ffmpeg")
-        if exe:
-            return exe
         raise RuntimeError(
-            "No ffmpeg executable found. Install the pip-bundled binary "
-            "(`pip install imageio-ffmpeg`) or a system ffmpeg "
-            "(https://ffmpeg.org/) and ensure it is on PATH."
-        )
+            "No ffmpeg executable found. Install a system ffmpeg "
+            "(https://ffmpeg.org/) and ensure it is on PATH, or the pip-bundled "
+            "binary (`pip install imageio-ffmpeg`)."
+        ) from None
 
+
+#: The distribution whose extras the install hints name.
+PACKAGE_NAME = "mixing"
 
 MEDIA_EXTRA = "media"
 ML_EXTRA = "ml"
@@ -141,7 +201,7 @@ def install_hint(extra: str) -> str:
     """
     if extra not in EXTRAS:
         raise ValueError(f"unknown extra {extra!r}; one of {sorted(EXTRAS)}")
-    return f"pip install 'mixing[{extra}]'"
+    return f"pip install '{PACKAGE_NAME}[{extra}]'"
 
 
 def _supplies(name: str, module: str) -> bool:
@@ -230,29 +290,25 @@ def require_package(package_name: str, *, extra: Optional[str] = None):
 
     The hint names ``extra`` when given (the extra the caller belongs to: in
     ``mixing.loudness``, scipy comes from ``loudness``, not ``media``), else the
-    extra ``EXTRAS`` maps ``package_name`` to, else ``pip install <package>``.
-    The error's ``name`` is ``package_name``, so a caller can map it to its own
-    install hint. An installed package whose own imports fail re-raises that
-    error unchanged, rather than claiming the package is missing.
+    extra ``EXTRAS`` maps ``package_name`` to, else the package's own pip line.
+    The error is a ``ModuleNotFoundError`` whose ``name`` is ``package_name``,
+    so a caller can map it to its own install hint. An installed package whose
+    own imports fail re-raises that error unchanged, rather than claiming the
+    package is missing: that absent-vs-broken rule is the fleet's shared one,
+    ``i2.optional.optional_import`` (imported here, on first call, so that
+    ``import mixing`` does not pay for ``i2``).
 
     >>> math = require_package('math')  # doctest: +SKIP
     >>> math.pi  # doctest: +SKIP
     3.141592653589793
     """
+    from i2.optional import optional_import
+
     if extra is not None:
         install_hint(extra)  # an unknown extra is the caller's bug: fail now
-    try:
-        return importlib.import_module(package_name)
-    except ImportError as e:
-        if e.name and not _supplies(e.name, package_name):
-            raise  # the package is there; one of *its* imports failed
-        extra = extra or extra_for(package_name)
-        hint = install_hint(extra) if extra else f"pip install {package_name}"
-        raise ImportError(
-            f"Package '{package_name}' is required for this functionality. "
-            f"Install it with {hint}.",
-            name=package_name,
-        ) from e
+    return optional_import(
+        package_name, package=PACKAGE_NAME, extra=extra or extra_for(package_name)
+    )
 
 
 def require_llm_chat(feature: str, *, alternative: str):

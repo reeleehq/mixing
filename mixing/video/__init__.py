@@ -63,6 +63,11 @@ from mixing.video.shot_boundaries import (
     spans_from_changes,
     merge_short_spans,
 )
+from mixing.video.contact_strip import (
+    ContactStrip,
+    contact_strip,
+    contact_strip_times,
+)
 from mixing.video.cutaways import (
     Cutaway,
     MediaInfo,

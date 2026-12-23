@@ -37,7 +37,8 @@ def test_extract_audio_writes_a_mono_16k_mp3(clip, tmp_path):
 def test_apply_keeps_keeps_only_the_ranges(clip, tmp_path):
     keeps = [{"start": 0.0, "end": 1.0}, {"start": 2.5, "end": 3.5}]
     out = apply_keeps(clip, tmp_path / "kept.mp4", keeps, preset="ultrafast")
-    assert probe(out, ffprobe=None).duration == pytest.approx(2.0, abs=0.2)
+    got = probe(out, ffprobe=None).duration
+    assert got == pytest.approx(2.0, abs=0.2)
     with pytest.raises(ValueError, match="at least one"):
         apply_keeps(clip, tmp_path / "none.mp4", [])
 
