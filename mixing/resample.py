@@ -82,6 +82,9 @@ def _resample_chunks(
     and starts where an input and an output sample coincide (every
     ``fs / gcd`` input samples), so the split leaves no trace at the joins.
 
+    Each block carries that context, so chunks should be long beside it (a fraction of
+    a second for the usual rates).
+
     >>> import numpy as np
     >>> x = np.sin(np.arange(3000) / 9)
     >>> blocks = _resample_chunks(np.split(x, [700, 701, 2000]), 48000, 11025)

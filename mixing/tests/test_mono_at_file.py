@@ -48,6 +48,7 @@ def test_a_long_file_is_never_held_whole(tmp_path):
     path = tmp_path / "long.wav"
     wavfile.write(path, 48000, pcm)
     whole_decode = pcm.size * np.dtype(np.float64).itemsize
+    resample(np.zeros(8), 48000, 11025)  # scipy.signal's import is not the file's cost
     tracemalloc.start()
     try:
         y = mono_at(path, target=11025)
@@ -61,6 +62,17 @@ def test_a_long_file_is_never_held_whole(tmp_path):
 def test_a_missing_file_is_a_file_not_found_error(tmp_path):
     with pytest.raises(FileNotFoundError):
         mono_at(tmp_path / "nowhere.wav", target=11025)
+
+
+def test_a_directory_is_an_os_error(tmp_path):
+    with pytest.raises(OSError):
+        mono_at(tmp_path, target=11025)
+
+
+def test_what_a_float_file_holds_above_full_scale_is_kept(tmp_path):
+    path = tmp_path / "hot.wav"
+    wavfile.write(path, 8000, np.full(800, 1.5, np.float32))
+    assert np.allclose(mono_at(path, target=8000), 1.5)
 
 
 def test_a_relative_name_reaches_ffmpeg_as_an_absolute_path(tmp_path, monkeypatch):
