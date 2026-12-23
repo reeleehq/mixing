@@ -12,6 +12,9 @@ when scipy is installed and falls back to the FFT when it is not, so a
 consumer that keeps scipy out of its install (``mixing.loudness`` with the
 ffmpeg meter) still resamples. Both give ``ceil(n * target / fs)`` samples.
 
+``_resample_chunks`` is the polyphase one over a stream of chunks, for a file
+decoded a piece at a time (:func:`mixing.audio.samples.mono_at`).
+
 >>> import numpy as np
 >>> resample(np.zeros((480, 2)), 48000, 16000).shape
 (160, 2)
@@ -23,7 +26,7 @@ from __future__ import annotations
 
 import importlib.util
 from math import gcd
-from typing import Literal
+from typing import Iterable, Iterator, Literal
 
 import numpy as np
 
@@ -34,6 +37,10 @@ __all__ = ["resample", "fft_resample", "ResampleMethod", "RESAMPLE_METHODS"]
 ResampleMethod = Literal["auto", "polyphase", "fft"]
 RESAMPLE_METHODS: tuple[str, ...] = ("auto", "polyphase", "fft")
 """The ``method=`` values :func:`resample` takes."""
+
+#: ``scipy.signal.resample_poly``'s default filter reaches this many samples to
+#: each side, counted at the lower of the two rates.
+_POLYPHASE_HALF_TAPS = 10
 
 
 def _has_scipy() -> bool:
@@ -62,6 +69,46 @@ def resample(
     resample_poly = require_package("scipy.signal").resample_poly
     g = gcd(fs, target)
     return resample_poly(data, target // g, fs // g, axis=0)
+
+
+def _resample_chunks(
+    chunks: Iterable[np.ndarray], fs: int, target: int
+) -> Iterator[np.ndarray]:
+    """``chunks`` (one signal, split along axis 0) resampled from ``fs`` to
+    ``target`` Hz, a block at a time: joined, the blocks are
+    ``resample(whole, fs, target, method="polyphase")``.
+
+    Each block is resampled with the filter's reach of context on either side,
+    and starts where an input and an output sample coincide (every
+    ``fs / gcd`` input samples), so the split leaves no trace at the joins.
+
+    >>> import numpy as np
+    >>> x = np.sin(np.arange(3000) / 9)
+    >>> blocks = _resample_chunks(np.split(x, [700, 701, 2000]), 48000, 11025)
+    >>> np.allclose(np.concatenate(list(blocks)), resample(x, 48000, 11025))
+    True
+    """
+    if fs == target:
+        yield from chunks
+        return
+    g = gcd(fs, target)
+    up, down = target // g, fs // g
+    reach = -(-_POLYPHASE_HALF_TAPS * max(up, down) // up)
+    context = -(-reach // down) * down  # whole periods, to stay on the common grid
+    held = None  # the input still needed, from `lead` samples before the next block
+    lead = 0
+    for chunk in chunks:
+        held = chunk if held is None else np.concatenate([held, chunk])
+        ready = (len(held) - lead - context) // down * down
+        if ready <= 0:
+            continue
+        end = lead + ready
+        block = resample(held[: end + context], fs, target, method="polyphase")
+        yield block[lead // down * up : end // down * up]
+        kept_from = max(0, end - context)
+        held, lead = held[kept_from:].copy(), end - kept_from
+    if held is not None:
+        yield resample(held, fs, target, method="polyphase")[lead // down * up :]
 
 
 def fft_resample(data: np.ndarray, fs: int, target: int) -> np.ndarray:

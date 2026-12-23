@@ -29,6 +29,8 @@ from typing import Any, Callable, Optional, Union
 
 import numpy as np
 
+from ..decode import decode_float_chunks
+from ..resample import _resample_chunks
 from ..util import ffmpeg_exe, require_package
 from ._pcm import resample, segment_samples  # noqa: F401  (resample re-exported)
 from .audio_ops import Audio, AudioSamples
@@ -159,7 +161,11 @@ def mono_at(audio, *, sr: Optional[int] = None, target: int) -> np.ndarray:
     [-1, 1] at ``target`` Hz, **anti-aliased** (polyphase; pydub's ``set_frame_rate``
     is linear interpolation with no low-pass, which folds the band above the new
     Nyquist back over it). The one loader behind fingerprinting, beats and
-    segmentation (#127); an array needs its rate (``sr=``), anything else carries its own."""
+    segmentation (#127); an array needs its rate (``sr=``), anything else carries its own.
+
+    A path is decoded, downmixed and resampled a chunk at a time
+    (:func:`mixing.decode.decode_float_chunks`, the file's first audio stream), so
+    a long file costs the memory of its mono result, not of its full decode."""
     if isinstance(audio, np.ndarray):
         if sr is None:
             raise ValueError("an array needs its sample rate: pass sr=")
@@ -175,7 +181,7 @@ def mono_at(audio, *, sr: Optional[int] = None, target: int) -> np.ndarray:
     if hasattr(audio, "_get_segment"):  # mixing.audio.Audio (incl. a slice of one)
         segment = audio._get_segment()
     elif isinstance(audio, (str, Path)):
-        segment = require_package("pydub").AudioSegment.from_file(str(audio))
+        return _file_mono_at(audio, target)
     elif hasattr(audio, "get_array_of_samples"):  # a pydub AudioSegment
         segment = audio
     else:
@@ -185,6 +191,16 @@ def mono_at(audio, *, sr: Optional[int] = None, target: int) -> np.ndarray:
         )
     mono = segment_samples(segment).mean(axis=1)
     return resample(mono, segment.frame_rate, target)
+
+
+def _file_mono_at(path: Union[str, Path], target: int) -> np.ndarray:
+    """:func:`mono_at` of a file, holding one decoded chunk at a time."""
+    path = Path(path).absolute()  # absolute: ffmpeg reads "a:b.wav" as a URL
+    path.stat()  # a missing file is a FileNotFoundError, not ffmpeg's message
+    rate, chunks = decode_float_chunks(path)
+    mono = (chunk.mean(axis=1, dtype=np.float64) for chunk in chunks)
+    blocks = list(_resample_chunks(mono, rate, target))
+    return np.concatenate(blocks) if blocks else np.empty(0)
 
 
 def float_input(audio: AudioLike, sr: Optional[int] = None) -> FloatInput:
