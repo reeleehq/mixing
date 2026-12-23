@@ -18,7 +18,7 @@ ffmpeg’s message, and a `subprocess.CalledProcessError` (`returncode`,
 |----------------------------------------------------------------------------------------------------|---------------------------------------------------------------|
 | [`extract_audio`](#mixing.transcript.media.extract_audio)(input_path, output_path, \*[, ...]) | Extract a mono mp3 from `input_path` (suitable for STT).      |
 
-### mixing.transcript.media.apply_keeps(input_path, output_path, keeps, , video_codec='libx264', audio_codec='aac', crf=20, preset='medium', audio_bitrate='160k', faststart=True, overwrite=True, ffmpeg=None, timeout=None)
+### mixing.transcript.media.apply_keeps(input_path, output_path, keeps, `*`, video_codec='libx264', audio_codec='aac', crf=20, preset='medium', audio_bitrate='160k', faststart=True, overwrite=True, ffmpeg=None, timeout=None)
 
 Re-encode `input_path` keeping only the listed time ranges.
 
@@ -38,7 +38,7 @@ Re-encode `input_path` keeping only the listed time ranges.
 * **Returns:**
   The output path.
 
-### mixing.transcript.media.extract_audio(input_path, output_path, , sample_rate=16000, channels=1, bitrate='96k', overwrite=True, ffmpeg=None, timeout=None)
+### mixing.transcript.media.extract_audio(input_path, output_path, `*`, sample_rate=16000, channels=1, bitrate='96k', overwrite=True, ffmpeg=None, timeout=None)
 
 Extract a mono mp3 from `input_path` (suitable for STT).
 

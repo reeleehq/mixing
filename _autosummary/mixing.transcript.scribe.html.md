@@ -27,7 +27,7 @@ then `~/.cache/`. Final segment is always `mixing/transcript`.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### mixing.transcript.scribe.transcribe(audio, , api_key=None, model_id='scribe_v1', timestamps_granularity='word', tag_audio_events=True, diarize=False, language_code=None, extra_fields=None, timeout=600.0, cache=False, refresh=False)
+### mixing.transcript.scribe.transcribe(audio, `*`, api_key=None, model_id='scribe_v1', timestamps_granularity='word', tag_audio_events=True, diarize=False, language_code=None, extra_fields=None, timeout=600.0, cache=False, refresh=False)
 
 Transcribe `audio` with ElevenLabs Scribe.
 

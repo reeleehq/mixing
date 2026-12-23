@@ -96,12 +96,12 @@ Cue text (may contain embedded newlines).
 
 Cue duration in seconds (never negative).
 
-### mixing.dubbing.add_shared_voice(public_owner_id, voice_id, name, , api_key=None, timeout=60.0)
+### mixing.dubbing.add_shared_voice(public_owner_id, voice_id, name, `*`, api_key=None, timeout=60.0)
 
 Add a shared-library voice to the account so it can be synthesized.
 
-Idempotent-ish: if the voice (by name) is already on the account, returns
-its existing id instead of erroring on a duplicate add.
+Idempotent-ish: if a voice of exactly this name is already on the account,
+returns its existing id instead of erroring on a duplicate add.
 
 * **Parameters:**
   * **public_owner_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `public_owner_id` from [`search_shared_voices()`](#mixing.dubbing.search_shared_voices).
@@ -123,7 +123,7 @@ Honors `$MIXING_TTS_CACHE_DIR`, then `$XDG_CACHE_HOME`, then
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### mixing.dubbing.default_translate_fn(texts, target_language, source_language=None, , model=None)
+### mixing.dubbing.default_translate_fn(texts, target_language, source_language=None, `*`, model=None)
 
 LLM-backed translator (segment-count preserving) using `aix.chat`.
 
@@ -141,7 +141,7 @@ Serialize cues back to SRT text, renumbering from 1.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.dubbing.find_voice(query, , api_key=None, voices=None)
+### mixing.dubbing.find_voice(query, `*`, api_key=None, voices=None)
 
 Return the first voice whose name or labels contain `query` (case-insensitive).
 
@@ -151,7 +151,7 @@ label keyword (e.g. `"french"`) without memorizing voice ids.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### mixing.dubbing.list_voices(, api_key=None, timeout=60.0)
+### mixing.dubbing.list_voices(`*`, api_key=None, timeout=60.0)
 
 List the voices available on the account.
 
@@ -193,7 +193,7 @@ the millisecond separator. Cues without a valid time line are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Cue`](mixing.srt.html.md#mixing.srt.Cue)]
 
-### mixing.dubbing.search_shared_voices(, language=None, use_cases=None, gender=None, category=None, sort=None, page_size=40, api_key=None, timeout=60.0, \*\*extra_params)
+### mixing.dubbing.search_shared_voices(`*`, language=None, use_cases=None, gender=None, category=None, sort=None, page_size=40, api_key=None, timeout=60.0, \*\*extra_params)
 
 Search ElevenLabs’ public *shared voice library* (not just the account).
 
@@ -243,7 +243,7 @@ arguments are forwarded unchanged.
 * **Returns:**
   The path written.
 
-### mixing.dubbing.text_to_speech(text, voice_id, , api_key=None, model_id='eleven_multilingual_v2', output_format='mp3_44100_128', voice_settings=None, language_code=None, timeout=600.0, cache=True, refresh=False, return_cache_status=False)
+### mixing.dubbing.text_to_speech(text, voice_id, `*`, api_key=None, model_id='eleven_multilingual_v2', output_format='mp3_44100_128', voice_settings=None, language_code=None, timeout=600.0, cache=True, refresh=False, return_cache_status=False)
 
 Synthesize `text` to speech with ElevenLabs and return audio bytes.
 
@@ -279,7 +279,7 @@ Synthesize `text` to speech with ElevenLabs and return audio bytes.
   * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – No API key supplied and `ELEVENLABS_API_KEY` (or `ELEVEN_API_KEY`) unset.
   * [**HTTPError**](https://docs.python.org/3/library/urllib.error.html#urllib.error.HTTPError) – Request failed (4xx/5xx).
 
-### mixing.dubbing.translate_srt(srt, target_language, , source_language=None, translate_fn=None)
+### mixing.dubbing.translate_srt(srt, target_language, `*`, source_language=None, translate_fn=None)
 
 Translate the cue text of an SRT to `target_language`, keeping timings.
 

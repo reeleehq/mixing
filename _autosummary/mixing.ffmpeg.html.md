@@ -31,7 +31,7 @@ True
 |-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------|
 | [`FfmpegTimeout`](#mixing.ffmpeg.FfmpegTimeout)                                      | ffmpeg ran past its `timeout` and was killed.             |
 
-### *exception* mixing.ffmpeg.FfmpegError(message, , returncode, cmd, stderr=b'')
+### *exception* mixing.ffmpeg.FfmpegError(message, `*`, returncode, cmd, stderr=b'')
 
 Bases: [`RuntimeError`](https://docs.python.org/3/builtins/exceptions.html#RuntimeError), [`CalledProcessError`](https://docs.python.org/3/library/subprocess.html#subprocess.CalledProcessError)
 
@@ -62,7 +62,7 @@ here, so a caller catching either sees it.
 Ignore writing to (or closing) the stdin of an ffmpeg that stopped
 reading: a broken pipe, or `EINVAL` on Windows; its exit code says why.
 
-### mixing.ffmpeg.run_ffmpeg(cmd, , what, stdin=-3, stdout=-3, timeout=None, check=True)
+### mixing.ffmpeg.run_ffmpeg(cmd, `*`, what, stdin=-3, stdout=-3, timeout=None, check=True)
 
 Run the ffmpeg `cmd` for the block; yield the process.
 

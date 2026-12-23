@@ -73,7 +73,7 @@ A translator maps (texts, target_language, source_language) -> texts.
 
 alias of `Callable`[[[`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str), `str | None`], `list[str]`]
 
-### mixing.dubbing.srt.default_translate_fn(texts, target_language, source_language=None, , model=None)
+### mixing.dubbing.srt.default_translate_fn(texts, target_language, source_language=None, `*`, model=None)
 
 LLM-backed translator (segment-count preserving) using `aix.chat`.
 
@@ -115,7 +115,7 @@ Parse an `HH:MM:SS,mmm` (or `.mmm`) SRT timestamp to seconds.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### mixing.dubbing.srt.translate_srt(srt, target_language, , source_language=None, translate_fn=None)
+### mixing.dubbing.srt.translate_srt(srt, target_language, `*`, source_language=None, translate_fn=None)
 
 Translate the cue text of an SRT to `target_language`, keeping timings.
 

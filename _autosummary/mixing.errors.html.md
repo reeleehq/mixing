@@ -19,7 +19,7 @@ than parse prose.
 | [`MediaNotFoundError`](#mixing.errors.MediaNotFoundError)                         | The media file to probe does not exist (also a [`FileNotFoundError`](https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError)). |
 | [`GainCappedWarning`](#mixing.errors.GainCappedWarning)([message, subject, ...]) | A leveling gain was capped at `max_gain_db` (it would mostly amplify noise).                                                                 |
 
-### *exception* mixing.errors.GainCappedWarning(message='', , subject=None, measured_lufs=None, target_lufs=None, requested_gain_db=None, max_gain_db=None)
+### *exception* mixing.errors.GainCappedWarning(message='', `*`, subject=None, measured_lufs=None, target_lufs=None, requested_gain_db=None, max_gain_db=None)
 
 Bases: [`UserWarning`](https://docs.python.org/3/builtins/exceptions.html#UserWarning)
 
@@ -73,7 +73,7 @@ ffmpeg/ffprobe could not read a media file (see [`mixing.probe.probe()`](mixing.
 A [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError), so the `except ValueError` handlers that caught the
 probes it replaced keep working.
 
-### *exception* mixing.errors.WindowTooWideForClip(, clip_index, clip_duration_s, window_s, hop_s, max_window_s)
+### *exception* mixing.errors.WindowTooWideForClip(`*`, clip_index, clip_duration_s, window_s, hop_s, max_window_s)
 
 Bases: [`MixingError`](#mixing.errors.MixingError), [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 

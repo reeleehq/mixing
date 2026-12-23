@@ -55,7 +55,7 @@ str}].
 
 alias of `Callable`[[[`Sequence`](https://docs.python.org/3/library/typing.html#typing.Sequence)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)], [`int`](https://docs.python.org/3/builtins/functions.html#int)], [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]]
 
-### mixing.chapters.default_segment_fn(segments, target_count, , model=None)
+### mixing.chapters.default_segment_fn(segments, target_count, `*`, model=None)
 
 LLM-backed segmenter using `aix.chat`.
 
@@ -66,7 +66,7 @@ boundaries as a JSON array of `{"start", "title"}`. Pass your own
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### mixing.chapters.detect_chapters(transcript, , duration=None, min_chapters=3, max_chapters=8, min_spacing=10.0, target_count=None, segment_fn=None, model=None)
+### mixing.chapters.detect_chapters(transcript, `*`, duration=None, min_chapters=3, max_chapters=8, min_spacing=10.0, target_count=None, segment_fn=None, model=None)
 
 Detect chapter markers from a `transcript`.
 

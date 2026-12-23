@@ -21,7 +21,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Paths and computed ranges produced by [`remove_fillers()`](#mixing.transcript.pipeline.remove_fillers).
 
-### mixing.transcript.pipeline.remove_fillers(input_media, output_dir, , output_media=None, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), api_key=None, scribe_kwargs=None, apply_keeps_kwargs=None, extract_audio_kwargs=None, keep_intermediate=True, scribe_data=None)
+### mixing.transcript.pipeline.remove_fillers(input_media, output_dir, `*`, output_media=None, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), api_key=None, scribe_kwargs=None, apply_keeps_kwargs=None, extract_audio_kwargs=None, keep_intermediate=True, scribe_data=None)
 
 End-to-end filler removal.
 

@@ -177,7 +177,7 @@ Decibels of a power ratio (a mean square, an energy share): `10 log10`.
 20.0
 ```
 
-### mixing.util.require_extra(feature, extra, , modules=None)
+### mixing.util.require_extra(feature, extra, `*`, modules=None)
 
 Raise an informative `ImportError` if `extra` is not installed.
 
@@ -196,7 +196,7 @@ ImportError: demo requires the 'ml' extra ...
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### mixing.util.require_llm_chat(feature, , alternative)
+### mixing.util.require_llm_chat(feature, `*`, alternative)
 
 `aix.chat`, the LLM call behind `feature`, or an `ImportError` naming
 the `llm` extra and the `alternative` that needs no LLM.
@@ -205,7 +205,7 @@ the `llm` extra and the `alternative` that needs no LLM.
 >>> require_llm_chat("demo", alternative="segment_fn")
 ```
 
-### mixing.util.require_media_extra(feature, , modules=('numpy', 'pydub', 'scipy', 'moviepy', 'cv2', 'PIL', 'burns', 'looks'))
+### mixing.util.require_media_extra(feature, `*`, modules=('numpy', 'pydub', 'scipy', 'moviepy', 'cv2', 'PIL', 'burns', 'looks'))
 
 [`require_extra()`](#mixing.util.require_extra) for `media`: the moviepy / opencv / scipy / pydub
 backends that the base `pip install mixing` (pure modules only) lacks.
@@ -217,11 +217,11 @@ Traceback (most recent call last):
 ImportError: demo requires the 'media' extra ...
 ```
 
-### mixing.util.require_ml_extra(feature, , modules=('torch', 'transformers'))
+### mixing.util.require_ml_extra(feature, `*`, modules=('torch', 'transformers'))
 
 [`require_extra()`](#mixing.util.require_extra) for `ml` (`torch` / `transformers`).
 
-### mixing.util.require_package(package_name, , extra=None)
+### mixing.util.require_package(package_name, `*`, extra=None)
 
 Import a package, raising an informative error if not installed.
 
@@ -241,7 +241,7 @@ package is missing: that absent-vs-broken rule is the fleet’s shared one,
 3.141592653589793
 ```
 
-### mixing.util.to_seconds(value, , unit, rate)
+### mixing.util.to_seconds(value, `*`, unit, rate)
 
 Convert time value to seconds based on unit.
 

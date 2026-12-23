@@ -240,7 +240,7 @@ Strings are parsed exactly; a float near an integer or an NTSC rate
 * **Return type:**
   [`Fraction`](https://docs.python.org/3/library/fractions.html#fractions.Fraction)
 
-### mixing.edit.burns_still_renderer(still, , frames, fps, size, output)
+### mixing.edit.burns_still_renderer(still, `*`, frames, fps, size, output)
 
 Render `still` as exactly `frames` frames of `size` with `burns`.
 
@@ -273,7 +273,7 @@ when the source looks variable-rate. The reading is
 * **Return type:**
   [`SourceInfo`](#mixing.edit.SourceInfo)
 
-### mixing.edit.punch_in_box(width, height, , zoom, cx=0.5, cy=0.5)
+### mixing.edit.punch_in_box(width, height, `*`, zoom, cx=0.5, cy=0.5)
 
 The `(x, y, w, h)` pixel crop of a punch-in, kept inside the frame.
 
@@ -312,7 +312,7 @@ Render the edit `segments` / `clips` of `source`, frame-exact.
   The written `Path` or, when `output` is a callable, what it
   returns for that path.
 
-### mixing.edit.timeline(segments, clips, , fps, sample_rate, source_frames=None, join_fade=0.006)
+### mixing.edit.timeline(segments, clips, `*`, fps, sample_rate, source_frames=None, join_fade=0.006)
 
 The frame-exact plan of an edit: frame and sample boundaries, sound and
 picture pieces. Pure: no file is read.

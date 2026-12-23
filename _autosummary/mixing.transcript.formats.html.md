@@ -20,7 +20,7 @@ started in the post-cut timeline.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### mixing.transcript.formats.words_to_prose(words, , paragraph_pause=1.2, drop_fillers=False, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
+### mixing.transcript.formats.words_to_prose(words, `*`, paragraph_pause=1.2, drop_fillers=False, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
 
 Render a Scribe word list as plain prose, with paragraph breaks on long pauses.
 
@@ -33,14 +33,14 @@ Render a Scribe word list as plain prose, with paragraph breaks on long pauses.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.transcript.formats.words_to_srt(words, , max_chars=80, sentence_endings='.?!')
+### mixing.transcript.formats.words_to_srt(words, `*`, max_chars=80, sentence_endings='.?!')
 
 Render an SRT from a Scribe word list (no filler removal, no remapping).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.transcript.formats.words_to_srt_remapped(words, cuts, , max_chars=80, sentence_endings='.?!', drop_fillers=True, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
+### mixing.transcript.formats.words_to_srt_remapped(words, cuts, `*`, max_chars=80, sentence_endings='.?!', drop_fillers=True, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
 
 SRT aligned to a post-cut timeline.
 

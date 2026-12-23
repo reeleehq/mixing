@@ -48,7 +48,7 @@ nothing, a filesystem path/dir, or a result-consuming sink.
 
 alias of [`None`](https://docs.python.org/3/builtins/constants.html#None) | [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | `os.PathLike[str]` | `Callable`[[[`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]
 
-### mixing.egress.deliver(result, output, , write, default_name)
+### mixing.egress.deliver(result, output, `*`, write, default_name)
 
 Object-first egress: route an in-memory `result` to `output`.
 
@@ -78,7 +78,7 @@ True if `output` is a result-consuming callable (not a path).
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### mixing.egress.resolve_output_path(output, , default_name)
+### mixing.egress.resolve_output_path(output, `*`, default_name)
 
 Resolve a path/dir `output` to a concrete file `Path` (parents created).
 
@@ -89,7 +89,7 @@ with `default_name`. Only call this when `output` is a path — not
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### mixing.egress.write_egress(output, , default_path, write)
+### mixing.egress.write_egress(output, `*`, default_path, write)
 
 File-first egress: for operations whose primary effect is writing a file.
 

@@ -107,7 +107,7 @@ the millisecond separator. Cues without a valid time line are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Cue`](#mixing.srt.Cue)]
 
-### mixing.srt.parse_vtt(vtt_text, , clean=True)
+### mixing.srt.parse_vtt(vtt_text, `*`, clean=True)
 
 Parse WebVTT into cues; the counterpart of [`parse_srt()`](#mixing.srt.parse_srt).
 

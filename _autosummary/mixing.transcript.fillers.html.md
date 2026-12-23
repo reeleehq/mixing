@@ -33,7 +33,7 @@ Default audio-event tags to remove. `(laughs)` is intentionally kept.
 
 Default filler tokens (lowercased, alpha-only, see [`normalize_token()`](#mixing.transcript.fillers.normalize_token)).
 
-### mixing.transcript.fillers.build_cuts(words, , fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), absorb_trailing_space=True, merge_gap=0.08)
+### mixing.transcript.fillers.build_cuts(words, `*`, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), absorb_trailing_space=True, merge_gap=0.08)
 
 Compute time ranges to REMOVE.
 
@@ -50,7 +50,7 @@ Compute time ranges to REMOVE.
   List of `{"start": float, "end": float, "label": str}` dicts,
   sorted by start time and non-overlapping.
 
-### mixing.transcript.fillers.is_filler(item, , fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
+### mixing.transcript.fillers.is_filler(item, `*`, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
 
 Return `True` if `item` is a filler word or a removable audio event.
 

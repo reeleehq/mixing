@@ -46,7 +46,7 @@ exponent there).
 * **Type:**
   Most decimals a `pad_dur` is written with (fixed point
 
-### mixing.filtergraph.atempo_chain(factor, , limits=(0.5, 2.0))
+### mixing.filtergraph.atempo_chain(factor, `*`, limits=(0.5, 2.0))
 
 `atempo` stages whose product is `factor`, each within `limits`.
 
@@ -58,7 +58,7 @@ exponent there).
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`float`](https://docs.python.org/3/builtins/functions.html#float)]
 
-### mixing.filtergraph.resample_pitch_filter(semitones, fs, , tempo=1.0, flush_s=0.0)
+### mixing.filtergraph.resample_pitch_filter(semitones, fs, `*`, tempo=1.0, flush_s=0.0)
 
 The `-af` chain shifting audio at `fs` by `semitones`; `""` for none.
 

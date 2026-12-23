@@ -77,12 +77,12 @@ re-encodes audio into the same format (a line spliced into a take, say).
 * **Type:**
   ElevenLabs `output_format` codec family -> `(ffmpeg encoder, muxer)`
 
-### mixing.dubbing.tts.add_shared_voice(public_owner_id, voice_id, name, , api_key=None, timeout=60.0)
+### mixing.dubbing.tts.add_shared_voice(public_owner_id, voice_id, name, `*`, api_key=None, timeout=60.0)
 
 Add a shared-library voice to the account so it can be synthesized.
 
-Idempotent-ish: if the voice (by name) is already on the account, returns
-its existing id instead of erroring on a duplicate add.
+Idempotent-ish: if a voice of exactly this name is already on the account,
+returns its existing id instead of erroring on a duplicate add.
 
 * **Parameters:**
   * **public_owner_id** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `public_owner_id` from [`search_shared_voices()`](#mixing.dubbing.tts.search_shared_voices).
@@ -104,7 +104,7 @@ Honors `$MIXING_TTS_CACHE_DIR`, then `$XDG_CACHE_HOME`, then
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### mixing.dubbing.tts.find_voice(query, , api_key=None, voices=None)
+### mixing.dubbing.tts.find_voice(query, `*`, api_key=None, voices=None)
 
 Return the first voice whose name or labels contain `query` (case-insensitive).
 
@@ -114,7 +114,7 @@ label keyword (e.g. `"french"`) without memorizing voice ids.
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### mixing.dubbing.tts.list_voices(, api_key=None, timeout=60.0)
+### mixing.dubbing.tts.list_voices(`*`, api_key=None, timeout=60.0)
 
 List the voices available on the account.
 
@@ -146,7 +146,7 @@ e.g. `encode_args=` for `mixing.splice.replace_span_file()`.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### mixing.dubbing.tts.search_shared_voices(, language=None, use_cases=None, gender=None, category=None, sort=None, page_size=40, api_key=None, timeout=60.0, \*\*extra_params)
+### mixing.dubbing.tts.search_shared_voices(`*`, language=None, use_cases=None, gender=None, category=None, sort=None, page_size=40, api_key=None, timeout=60.0, \*\*extra_params)
 
 Search ElevenLabs’ public *shared voice library* (not just the account).
 
@@ -182,7 +182,7 @@ arguments are forwarded unchanged.
 * **Returns:**
   The path written.
 
-### mixing.dubbing.tts.text_to_speech(text, voice_id, , api_key=None, model_id='eleven_multilingual_v2', output_format='mp3_44100_128', voice_settings=None, language_code=None, timeout=600.0, cache=True, refresh=False, return_cache_status=False)
+### mixing.dubbing.tts.text_to_speech(text, voice_id, `*`, api_key=None, model_id='eleven_multilingual_v2', output_format='mp3_44100_128', voice_settings=None, language_code=None, timeout=600.0, cache=True, refresh=False, return_cache_status=False)
 
 Synthesize `text` to speech with ElevenLabs and return audio bytes.
 

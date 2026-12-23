@@ -108,7 +108,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Paths and computed ranges produced by [`remove_fillers()`](#mixing.remove_fillers).
 
-### *exception* mixing.GainCappedWarning(message='', , subject=None, measured_lufs=None, target_lufs=None, requested_gain_db=None, max_gain_db=None)
+### *exception* mixing.GainCappedWarning(message='', `*`, subject=None, measured_lufs=None, target_lufs=None, requested_gain_db=None, max_gain_db=None)
 
 Bases: [`UserWarning`](https://docs.python.org/3/builtins/exceptions.html#UserWarning)
 
@@ -147,7 +147,7 @@ Bases: [`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exceptio
 
 Base for every error `mixing` raises on its own behalf.
 
-### *exception* mixing.WindowTooWideForClip(, clip_index, clip_duration_s, window_s, hop_s, max_window_s)
+### *exception* mixing.WindowTooWideForClip(`*`, clip_index, clip_duration_s, window_s, hop_s, max_window_s)
 
 Bases: [`MixingError`](mixing.errors.html.md#mixing.errors.MixingError), [`ValueError`](https://docs.python.org/3/builtins/exceptions.html#ValueError)
 
@@ -198,7 +198,7 @@ it worth reporting. A degenerate clip of a sample or two has no such window
 at all; the value is floored at one sample there and is a lower bound rather
 than a promise.
 
-### mixing.detect_chapters(transcript, , duration=None, min_chapters=3, max_chapters=8, min_spacing=10.0, target_count=None, segment_fn=None, model=None)
+### mixing.detect_chapters(transcript, `*`, duration=None, min_chapters=3, max_chapters=8, min_spacing=10.0, target_count=None, segment_fn=None, model=None)
 
 Detect chapter markers from a `transcript`.
 
@@ -262,7 +262,7 @@ the millisecond separator. Cues without a valid time line are skipped.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`Cue`](mixing.srt.html.md#mixing.srt.Cue)]
 
-### mixing.parse_vtt(vtt_text, , clean=True)
+### mixing.parse_vtt(vtt_text, `*`, clean=True)
 
 Parse WebVTT into cues; the counterpart of [`parse_srt()`](#mixing.parse_srt).
 
@@ -316,7 +316,7 @@ one entry per cue (its whole text). A word ends where the next one starts
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)]
 
-### mixing.remove_fillers(input_media, output_dir, , output_media=None, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), api_key=None, scribe_kwargs=None, apply_keeps_kwargs=None, extract_audio_kwargs=None, keep_intermediate=True, scribe_data=None)
+### mixing.remove_fillers(input_media, output_dir, `*`, output_media=None, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), api_key=None, scribe_kwargs=None, apply_keeps_kwargs=None, extract_audio_kwargs=None, keep_intermediate=True, scribe_data=None)
 
 End-to-end filler removal.
 
@@ -360,7 +360,7 @@ and negative inputs clamp to zero.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.srt_for_media(media, , srt_path=None, reuse=True, refresh=False, cache=True, max_chars=80, \*\*transcribe_kwargs)
+### mixing.srt_for_media(media, `*`, srt_path=None, reuse=True, refresh=False, cache=True, max_chars=80, \*\*transcribe_kwargs)
 
 Return `(srt_text, srt_path)` for `media`, transcribing if needed.
 
@@ -395,7 +395,7 @@ Parse an `HH:MM:SS,mmm` (or `.mmm`) SRT timestamp to seconds.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### mixing.text_to_speech(text, voice_id, , api_key=None, model_id='eleven_multilingual_v2', output_format='mp3_44100_128', voice_settings=None, language_code=None, timeout=600.0, cache=True, refresh=False, return_cache_status=False)
+### mixing.text_to_speech(text, voice_id, `*`, api_key=None, model_id='eleven_multilingual_v2', output_format='mp3_44100_128', voice_settings=None, language_code=None, timeout=600.0, cache=True, refresh=False, return_cache_status=False)
 
 Synthesize `text` to speech with ElevenLabs and return audio bytes.
 
@@ -431,7 +431,7 @@ Synthesize `text` to speech with ElevenLabs and return audio bytes.
   * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – No API key supplied and `ELEVENLABS_API_KEY` (or `ELEVEN_API_KEY`) unset.
   * [**HTTPError**](https://docs.python.org/3/library/urllib.error.html#urllib.error.HTTPError) – Request failed (4xx/5xx).
 
-### mixing.transcribe(audio, , api_key=None, model_id='scribe_v1', timestamps_granularity='word', tag_audio_events=True, diarize=False, language_code=None, extra_fields=None, timeout=600.0, cache=False, refresh=False)
+### mixing.transcribe(audio, `*`, api_key=None, model_id='scribe_v1', timestamps_granularity='word', tag_audio_events=True, diarize=False, language_code=None, extra_fields=None, timeout=600.0, cache=False, refresh=False)
 
 Transcribe `audio` with ElevenLabs Scribe.
 
@@ -465,7 +465,7 @@ Transcribe `audio` with ElevenLabs Scribe.
   * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – No API key supplied and `ELEVENLABS_API_KEY` (or `ELEVEN_API_KEY`) unset.
   * [**HTTPError**](https://docs.python.org/3/library/urllib.error.html#urllib.error.HTTPError) – Request failed (4xx/5xx).
 
-### mixing.translate_srt(srt, target_language, , source_language=None, translate_fn=None)
+### mixing.translate_srt(srt, target_language, `*`, source_language=None, translate_fn=None)
 
 Translate the cue text of an SRT to `target_language`, keeping timings.
 

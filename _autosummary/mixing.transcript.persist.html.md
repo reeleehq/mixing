@@ -13,7 +13,7 @@ raw response is itself cached on disk) and written next to the media.
 | [`srt_for_media`](#mixing.transcript.persist.srt_for_media)(media, \*[, srt_path, reuse, ...])   | Return `(srt_text, srt_path)` for `media`, transcribing if needed.   |
 |-----------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|
 
-### mixing.transcript.persist.srt_for_media(media, , srt_path=None, reuse=True, refresh=False, cache=True, max_chars=80, \*\*transcribe_kwargs)
+### mixing.transcript.persist.srt_for_media(media, `*`, srt_path=None, reuse=True, refresh=False, cache=True, max_chars=80, \*\*transcribe_kwargs)
 
 Return `(srt_text, srt_path)` for `media`, transcribing if needed.
 

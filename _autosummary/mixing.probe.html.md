@@ -285,7 +285,7 @@ m4a’s cover art), not a picture track.
 * **Type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### mixing.probe.find_ffprobe(, ffmpeg=None)
+### mixing.probe.find_ffprobe(`*`, ffmpeg=None)
 
 The ffprobe beside `ffmpeg` (default [`mixing.util.ffmpeg_exe()`](mixing.util.html.md#mixing.util.ffmpeg_exe); a bare
 name is looked up on `PATH`), else the one on `PATH`, \*\*except for the pip-bundled
@@ -321,7 +321,7 @@ when the two printed rates disagree.
 * **Return type:**
   [`MediaProbe`](#mixing.probe.MediaProbe)
 
-### mixing.probe.probe(media, , ffprobe='auto', count_packets=True, ffmpeg=None, timeout=None)
+### mixing.probe.probe(media, `*`, ffprobe='auto', count_packets=True, ffmpeg=None, timeout=None)
 
 Probe `media` with ffprobe when there is one, else with ffmpeg’s banner.
 
@@ -352,7 +352,7 @@ Probe `media` with ffprobe when there is one, else with ffmpeg’s banner.
 * **Return type:**
   [`MediaProbe`](#mixing.probe.MediaProbe)
 
-### mixing.probe.probe_duration(media, , timeout=30.0, ffmpeg=None)
+### mixing.probe.probe_duration(media, `*`, timeout=30.0, ffmpeg=None)
 
 The container duration of `media` in seconds, from `ffmpeg -i`, or `None`.
 

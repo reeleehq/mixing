@@ -40,7 +40,7 @@ float decoder’s samples, aac’s say, unquantized, at twice the size).
 
 Seconds [`audio_track()`](#mixing.demux.audio_track) lets ffmpeg run before killing it.
 
-### mixing.demux.audio_track(media, , output=None, codec='pcm_s16le', ffmpeg=None, timeout=120.0)
+### mixing.demux.audio_track(media, `*`, output=None, codec='pcm_s16le', ffmpeg=None, timeout=120.0)
 
 The first audio stream of `media` as PCM WAV, at its own rate and channels.
 

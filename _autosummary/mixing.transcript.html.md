@@ -126,7 +126,7 @@ Scribe’s word list works as is (spacing and audio events are skipped, and
 * **Return type:**
   [`AlignedWords`](mixing.transcript.align.html.md#mixing.transcript.align.AlignedWords)
 
-### mixing.transcript.apply_keeps(input_path, output_path, keeps, , video_codec='libx264', audio_codec='aac', crf=20, preset='medium', audio_bitrate='160k', faststart=True, overwrite=True, ffmpeg=None, timeout=None)
+### mixing.transcript.apply_keeps(input_path, output_path, keeps, `*`, video_codec='libx264', audio_codec='aac', crf=20, preset='medium', audio_bitrate='160k', faststart=True, overwrite=True, ffmpeg=None, timeout=None)
 
 Re-encode `input_path` keeping only the listed time ranges.
 
@@ -146,7 +146,7 @@ Re-encode `input_path` keeping only the listed time ranges.
 * **Returns:**
   The output path.
 
-### mixing.transcript.build_cuts(words, , fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), absorb_trailing_space=True, merge_gap=0.08)
+### mixing.transcript.build_cuts(words, `*`, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), absorb_trailing_space=True, merge_gap=0.08)
 
 Compute time ranges to REMOVE.
 
@@ -173,7 +173,7 @@ then `~/.cache/`. Final segment is always `mixing/transcript`.
 * **Return type:**
   [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)
 
-### mixing.transcript.extract_audio(input_path, output_path, , sample_rate=16000, channels=1, bitrate='96k', overwrite=True, ffmpeg=None, timeout=None)
+### mixing.transcript.extract_audio(input_path, output_path, `*`, sample_rate=16000, channels=1, bitrate='96k', overwrite=True, ffmpeg=None, timeout=None)
 
 Extract a mono mp3 from `input_path` (suitable for STT).
 
@@ -201,7 +201,7 @@ and negative inputs clamp to zero.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.transcript.is_filler(item, , fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
+### mixing.transcript.is_filler(item, `*`, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
 
 Return `True` if `item` is a filler word or a removable audio event.
 
@@ -245,7 +245,7 @@ started in the post-cut timeline.
 * **Return type:**
   [`float`](https://docs.python.org/3/builtins/functions.html#float)
 
-### mixing.transcript.remove_fillers(input_media, output_dir, , output_media=None, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), api_key=None, scribe_kwargs=None, apply_keeps_kwargs=None, extract_audio_kwargs=None, keep_intermediate=True, scribe_data=None)
+### mixing.transcript.remove_fillers(input_media, output_dir, `*`, output_media=None, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}), api_key=None, scribe_kwargs=None, apply_keeps_kwargs=None, extract_audio_kwargs=None, keep_intermediate=True, scribe_data=None)
 
 End-to-end filler removal.
 
@@ -270,7 +270,7 @@ End-to-end filler removal.
   A [`FillerRemovalResult`](#mixing.transcript.FillerRemovalResult) with file paths and the computed
   cut/keep ranges.
 
-### mixing.transcript.srt_for_media(media, , srt_path=None, reuse=True, refresh=False, cache=True, max_chars=80, \*\*transcribe_kwargs)
+### mixing.transcript.srt_for_media(media, `*`, srt_path=None, reuse=True, refresh=False, cache=True, max_chars=80, \*\*transcribe_kwargs)
 
 Return `(srt_text, srt_path)` for `media`, transcribing if needed.
 
@@ -305,7 +305,7 @@ authored tokens are.
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
 
-### mixing.transcript.transcribe(audio, , api_key=None, model_id='scribe_v1', timestamps_granularity='word', tag_audio_events=True, diarize=False, language_code=None, extra_fields=None, timeout=600.0, cache=False, refresh=False)
+### mixing.transcript.transcribe(audio, `*`, api_key=None, model_id='scribe_v1', timestamps_granularity='word', tag_audio_events=True, diarize=False, language_code=None, extra_fields=None, timeout=600.0, cache=False, refresh=False)
 
 Transcribe `audio` with ElevenLabs Scribe.
 
@@ -339,7 +339,7 @@ Transcribe `audio` with ElevenLabs Scribe.
   * [**RuntimeError**](https://docs.python.org/3/builtins/exceptions.html#RuntimeError) – No API key supplied and `ELEVENLABS_API_KEY` (or `ELEVEN_API_KEY`) unset.
   * [**HTTPError**](https://docs.python.org/3/library/urllib.error.html#urllib.error.HTTPError) – Request failed (4xx/5xx).
 
-### mixing.transcript.words_to_prose(words, , paragraph_pause=1.2, drop_fillers=False, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
+### mixing.transcript.words_to_prose(words, `*`, paragraph_pause=1.2, drop_fillers=False, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
 
 Render a Scribe word list as plain prose, with paragraph breaks on long pauses.
 
@@ -352,14 +352,14 @@ Render a Scribe word list as plain prose, with paragraph breaks on long pauses.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.transcript.words_to_srt(words, , max_chars=80, sentence_endings='.?!')
+### mixing.transcript.words_to_srt(words, `*`, max_chars=80, sentence_endings='.?!')
 
 Render an SRT from a Scribe word list (no filler removal, no remapping).
 
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### mixing.transcript.words_to_srt_remapped(words, cuts, , max_chars=80, sentence_endings='.?!', drop_fillers=True, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
+### mixing.transcript.words_to_srt_remapped(words, cuts, `*`, max_chars=80, sentence_endings='.?!', drop_fillers=True, fillers=frozenset({'ah', 'eh', 'er', 'erm', 'hmm', 'mhm', 'mm', 'mmm', 'uh', 'uhh', 'uhm', 'um', 'umm'}), audio_events=frozenset({'(coughs)'}))
 
 SRT aligned to a post-cut timeline.
 
