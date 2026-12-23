@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from mixing.video import video_subtitles
 from mixing.video.video_subtitles import (
     SubtitleStyle,
     _get_first_timestamp,
@@ -17,6 +18,7 @@ from mixing.video.video_subtitles import (
     _read_srt_content,
     auto_shift_srt_to_start,
     fix_srt_file,
+    write_subtitles_in_video,
 )
 
 SRT = """1
@@ -111,3 +113,29 @@ def test_style_renders_ffmpeg_and_clip_arguments():
     )
     assert style.to_text_clip_kwargs() == {"font_size": 30, "color": "Yellow"}
     assert "Alignment=2" in SubtitleStyle(position=("nowhere", "x")).to_ffmpeg_style()
+
+
+@pytest.mark.parametrize("as_input", [str, Path])
+def test_write_subtitles_takes_a_str_or_a_path(tmp_path, monkeypatch, as_input):
+    """#190: both raised AttributeError, 'str' object has no attribute 'with_stem'."""
+    video = tmp_path / "talk.mp4"
+    video.write_bytes(b"not decoded here")
+    video.with_suffix(".srt").write_text(SRT)
+
+    copied = write_subtitles_in_video(as_input(video), embed_subtitles=False)
+    assert copied == tmp_path / "talk_copy.mp4"
+    assert copied.read_bytes() == video.read_bytes()
+
+    burned = []
+
+    def fake_embed(video_path, srt_content, output_path, style):
+        burned.append((video_path, srt_content))
+        output_path.write_bytes(b"burned")
+
+    monkeypatch.setattr(video_subtitles, "_embed_subtitles_ffmpeg", fake_embed)
+    out = tmp_path / "out.mp4"
+    assert write_subtitles_in_video(as_input(video)) == (
+        tmp_path / "talk_with_subtitles.mp4"
+    )
+    assert write_subtitles_in_video(as_input(video), SRT, output=as_input(out)) == out
+    assert burned == [(video, SRT)] * 2  # the sibling .srt, then the text given
