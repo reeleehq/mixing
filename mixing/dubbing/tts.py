@@ -112,6 +112,15 @@ def default_cache_dir() -> Path:
     return _cache.default_cache_dir("tts", env_key=CACHE_ENV_KEY)
 
 
+def _url_segment(value: str) -> str:
+    """``value`` quoted as one segment of a URL path (its ``/`` too).
+
+    >>> _url_segment("a/b?c")
+    'a%2Fb%3Fc'
+    """
+    return urllib.parse.quote(value, safe="")
+
+
 def text_to_speech(
     text: str,
     voice_id: str,
@@ -187,7 +196,7 @@ def text_to_speech(
         payload["language_code"] = language_code
 
     url = (
-        f"{ELEVENLABS_TTS_URL}/{urllib.parse.quote(voice_id)}"
+        f"{ELEVENLABS_TTS_URL}/{_url_segment(voice_id)}"
         f"?output_format={urllib.parse.quote(output_format)}"
     )
     req = urllib.request.Request(
@@ -323,8 +332,8 @@ def add_shared_voice(
 ) -> str:
     """Add a shared-library voice to the account so it can be synthesized.
 
-    Idempotent-ish: if the voice (by name) is already on the account, returns
-    its existing id instead of erroring on a duplicate add.
+    Idempotent-ish: if a voice of exactly this name is already on the account,
+    returns its existing id instead of erroring on a duplicate add.
 
     Args:
         public_owner_id: ``public_owner_id`` from :func:`search_shared_voices`.
@@ -337,11 +346,12 @@ def add_shared_voice(
     """
     api_key = resolve_api_key(api_key)
 
-    existing = find_voice(name, api_key=api_key)
-    if existing is not None:
-        return existing["voice_id"]
+    # Not :func:`find_voice`: a search matches part of a name, or a label.
+    for voice in list_voices(api_key=api_key):
+        if voice.get("name") == name:
+            return voice["voice_id"]
 
-    url = f"{ELEVENLABS_ADD_VOICE_URL}/{urllib.parse.quote(public_owner_id)}/{urllib.parse.quote(voice_id)}"
+    url = f"{ELEVENLABS_ADD_VOICE_URL}/{_url_segment(public_owner_id)}/{_url_segment(voice_id)}"
     req = urllib.request.Request(
         url,
         data=json.dumps({"new_name": name}).encode(),
