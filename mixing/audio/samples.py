@@ -197,7 +197,8 @@ def mono_at(audio, *, sr: Optional[int] = None, target: int) -> np.ndarray:
 def _file_mono_at(path: Union[str, Path], target: int) -> np.ndarray:
     """:func:`mono_at` of a file, holding one decoded chunk at a time."""
     path = Path(path).absolute()  # absolute: ffmpeg reads "a:b.wav" as a URL
-    path.open("rb").close()  # missing or unreadable: an OSError, not ffmpeg's message
+    if not path.is_fifo():  # a pipe can be opened only once, by ffmpeg
+        path.open("rb").close()  # missing, unreadable: an OSError, not ffmpeg's message
     rate, chunks = decode_float_chunks(path)
     mono = (chunk.mean(axis=1, dtype=np.float64) for chunk in chunks)
     blocks = list(_resample_chunks(mono, rate, target))

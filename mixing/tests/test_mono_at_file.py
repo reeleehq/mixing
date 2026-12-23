@@ -1,5 +1,7 @@
 """``mono_at`` on a file (#127): decoded and resampled in chunks, the whole decode's result."""
 
+import os
+import threading
 import tracemalloc
 
 import numpy as np
@@ -67,6 +69,25 @@ def test_a_missing_file_is_a_file_not_found_error(tmp_path):
 def test_a_directory_is_an_os_error(tmp_path):
     with pytest.raises(OSError):
         mono_at(tmp_path, target=11025)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
+def test_a_named_pipe_is_opened_once(tmp_path):
+    pcm = _stereo_int16(1, 8000)
+    wavfile.write(tmp_path / "take.wav", 8000, pcm)
+    pipe = tmp_path / "pipe.wav"
+    os.mkfifo(pipe)
+    data = (tmp_path / "take.wav").read_bytes()
+    writer = threading.Thread(target=pipe.write_bytes, args=(data,), daemon=True)
+    writer.start()
+    got = []
+    reader = threading.Thread(
+        target=lambda: got.append(mono_at(pipe, target=8000)), daemon=True
+    )
+    reader.start()
+    reader.join(timeout=30)
+    assert got, "the pipe was opened before ffmpeg read it"
+    assert np.allclose(got[0], pcm.mean(axis=1) / 32768)
 
 
 def test_what_a_float_file_holds_above_full_scale_is_kept(tmp_path):
